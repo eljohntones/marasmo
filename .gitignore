@@ -1,0 +1,7 @@
+# Este repositorio es PÚBLICO: nada personal debe entrar nunca (tampoco en el historial).
+mis-datos*.json
+*-copia-*.json
+marasmo-copia-*.json
+*.private.*
+.env
+.DS_Store

@@ -1,0 +1,170 @@
+/* Marasmo · shell: barra de bloques, ajustes, copia de seguridad y estado de sincronización. */
+(function () {
+  'use strict';
+  var VERSION = '1.0.0';
+  var MODS = [
+    { id: 'trabajo', label: 'Trabajo', src: 'trabajo.html', icon: 'M3 8h18v11H3z M8 8V5h8v3 M3 13h18' },
+    { id: 'familia', label: 'Familia', src: 'familia.html', icon: 'M4 11l8-7 8 7v9H4z M10 20v-6h4v6' },
+    { id: 'bebe',    label: 'Bebé',    src: 'bebe.html',    icon: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M8.5 14a4 4 0 0 0 7 0 M9 9.5h.01 M15 9.5h.01' }
+  ];
+  var LS_MOD = 'marasmo:module';
+  var $ = function (s) { return document.querySelector(s); };
+  var S = window.MarasmoSync;
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+
+  /* ---------- bloques ---------- */
+  var current = null;
+  function build() {
+    $('#mods').innerHTML = MODS.map(function (m) {
+      return '<button type="button" role="tab" data-m="' + m.id + '" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + m.icon + '"/></svg>' + esc(m.label) + '</button>';
+    }).join('');
+    $('#views').innerHTML = MODS.map(function (m) { return '<div class="view" data-m="' + m.id + '" hidden></div>'; }).join('');
+  }
+  function show(id) {
+    if (!MODS.some(function (m) { return m.id === id; })) id = MODS[0].id;
+    current = id;
+    document.body.dataset.m = id;
+    lsSet(LS_MOD, id);
+    MODS.forEach(function (m) {
+      var view = $('.view[data-m="' + m.id + '"]'), on = m.id === id;
+      $('#mods [data-m="' + m.id + '"]').setAttribute('aria-selected', String(on));
+      view.hidden = !on;
+      if (on && !view.firstChild) {
+        var f = document.createElement('iframe');
+        f.title = m.label; f.src = m.src; f.loading = 'eager';
+        view.appendChild(f);
+      }
+    });
+    try { history.replaceState(null, '', '#' + id); } catch (e) {}
+  }
+  $('#mods').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (b) show(b.dataset.m);
+  });
+
+  /* ---------- ajustes ---------- */
+  var dlg = $('#dlg'), flash = { text: '', cls: '' };
+  var STATE_TEXT = { off: 'Solo en este dispositivo', connecting: 'Conectando…', syncing: 'Sincronizando…', ok: 'Sincronizado', signedout: 'Sin iniciar sesión', error: 'Error' };
+
+  function dot() { $('#dot').dataset.s = S.state; $('#gear').title = 'Ajustes · ' + (STATE_TEXT[S.state] || ''); }
+
+  function syncSection() {
+    var cfg = S.getConfig();
+    var pill = '<span class="pill" data-s="' + esc(S.state) + '">' + esc(STATE_TEXT[S.state] || S.state) + '</span>';
+    var detail = S.msg && S.state === 'error' ? '<div class="msg err">' + esc(S.msg) + '</div>' : '';
+    if (!cfg) {
+      return '<section><h3>Sincronizar entre dispositivos ' + pill + '</h3>' +
+        '<p>Opcional. Tus datos están ya guardados en este dispositivo. Si quieres verlos también en otro móvil u ordenador, conecta tu propio proyecto de Firebase (gratuito). La guía paso a paso está en el README del repositorio.</p>' +
+        '<label for="cfg">Configuración de Firebase</label>' +
+        '<textarea id="cfg" placeholder="const firebaseConfig = {&#10;  apiKey: &quot;…&quot;,&#10;  authDomain: &quot;…&quot;,&#10;  projectId: &quot;…&quot;,&#10;  …&#10;};" spellcheck="false"></textarea>' +
+        '<div class="btns"><button class="btn primary" data-act="savecfg" type="button">Guardar configuración</button></div></section>';
+    }
+    var body;
+    if (S.state === 'signedout' || S.state === 'connecting' && !S.email) {
+      body = '<label for="em">Correo</label><input id="em" type="email" autocomplete="username" inputmode="email">' +
+        '<label for="pw">Contraseña</label><input id="pw" type="password" autocomplete="current-password">' +
+        '<div class="btns"><button class="btn primary" data-act="signin" type="button">Entrar</button>' +
+        '<button class="btn" data-act="signup" type="button">Crear cuenta</button>' +
+        '<button class="btn" data-act="google" type="button">Google</button></div>';
+    } else if (S.email) {
+      body = '<p>Sesión iniciada como <b>' + esc(S.email) + '</b>.</p>' +
+        '<div class="btns"><button class="btn" data-act="syncnow" type="button">Sincronizar ahora</button>' +
+        '<button class="btn" data-act="signout" type="button">Cerrar sesión</button></div>';
+    } else {
+      body = '';
+    }
+    return '<section><h3>Sincronizar entre dispositivos ' + pill + '</h3>' + detail + body +
+      '<div class="btns"><button class="btn danger" data-act="clearcfg" type="button">Quitar la configuración</button></div></section>';
+  }
+
+  function renderDlg() {
+    dlg.innerHTML = '<div class="dlg"><h2>Ajustes <button class="x" data-act="close" type="button" aria-label="Cerrar">×</button></h2>' +
+      '<section style="border:0;padding:0"><h3>Copia de seguridad</h3>' +
+      '<p>Descarga todos tus datos en un archivo, o restáuralos desde uno. Importar sobrescribe lo que coincida y no borra nada más.</p>' +
+      '<div class="btns"><button class="btn primary" data-act="export" type="button">Descargar copia</button>' +
+      '<button class="btn" data-act="import" type="button">Importar copia</button></div></section>' +
+      syncSection() +
+      '<div class="msg ' + flash.cls + '" id="flash" role="status">' + esc(flash.text) + '</div>' +
+      '<div class="ver">Marasmo utilitario · versión ' + VERSION + '</div></div>';
+  }
+  function say(text, cls) { flash = { text: text || '', cls: cls || '' }; var f = $('#flash'); if (f) { f.textContent = flash.text; f.className = 'msg ' + flash.cls; } }
+  function openDlg() { flash = { text: '', cls: '' }; renderDlg(); if (!dlg.open) dlg.showModal(); }
+
+  $('#gear').addEventListener('click', openDlg);
+  dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
+
+  function download(name, text) {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+    a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+
+  function busy(btn, p) {
+    btn.disabled = true;
+    return p.then(function (v) { btn.disabled = false; return v; }, function (e) { btn.disabled = false; throw e; });
+  }
+
+  dlg.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-act]'); if (!b) return;
+    var act = b.dataset.act;
+    if (act === 'close') return dlg.close();
+    if (act === 'export') {
+      var data = window.MarasmoStore.exportAll(), n = Object.keys(data.docs).length;
+      var d = new Date(), stamp = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      download('marasmo-copia-' + stamp + '.json', JSON.stringify(data));
+      return say('Copia descargada (' + n + ' documentos).', 'good');
+    }
+    if (act === 'import') return $('#file').click();
+    if (act === 'savecfg') {
+      try { S.saveConfig($('#cfg').value); } catch (err) { return say(err.message, 'err'); }
+      say(''); S.start(); renderDlg(); return;
+    }
+    if (act === 'clearcfg') {
+      if (!confirm('¿Quitar la configuración de Firebase de este dispositivo? Tus datos locales se quedan.')) return;
+      S.signOut().then(function () { S.clearConfig(); say('Configuración quitada.', 'good'); renderDlg(); });
+      return;
+    }
+    if (act === 'signout') return void S.signOut().then(function () { say('Sesión cerrada.', 'good'); });
+    if (act === 'syncnow') { S.syncNow(); return say('Sincronizando…', 'good'); }
+    if (act === 'signin' || act === 'signup' || act === 'google') {
+      var em = ($('#em') || {}).value, pw = ($('#pw') || {}).value;
+      if (act !== 'google' && (!em || !pw)) return say('Escribe el correo y la contraseña.', 'err');
+      say('Conectando…');
+      var p = act === 'signin' ? S.signIn(em, pw) : act === 'signup' ? S.signUp(em, pw) : S.google();
+      busy(b, p).then(function () { say('Listo.', 'good'); }, function (err) { say(err.message, 'err'); });
+    }
+  });
+
+  $('#file').addEventListener('change', function () {
+    var f = this.files && this.files[0]; this.value = '';
+    if (!f) return;
+    var r = new FileReader();
+    r.onload = function () {
+      try {
+        var obj = JSON.parse(r.result);
+        var count = Object.keys(obj.docs || {}).length;
+        if (!confirm('Vas a importar ' + count + ' documentos. Lo que coincida con tus datos actuales se sobrescribirá. ¿Continuar?')) return;
+        var n = window.MarasmoStore.importAll(obj);
+        say('Importados ' + n + ' documentos. Recargando…', 'good');
+        setTimeout(function () { location.reload(); }, 700);
+      } catch (err) { say(err.message || 'No se pudo leer el archivo.', 'err'); }
+    };
+    r.readAsText(f);
+  });
+
+  S.onchange = function () { dot(); if (dlg.open) { var keep = { em: ($('#em') || {}).value, pw: ($('#pw') || {}).value, cfg: ($('#cfg') || {}).value }; renderDlg(); if ($('#em') && keep.em) $('#em').value = keep.em; if ($('#pw') && keep.pw) $('#pw').value = keep.pw; if ($('#cfg') && keep.cfg) $('#cfg').value = keep.cfg; } };
+
+  /* ---------- arranque ---------- */
+  build();
+  var h = (location.hash || '').slice(1);
+  show(MODS.some(function (m) { return m.id === h; }) ? h : lsGet(LS_MOD));
+  window.addEventListener('hashchange', function () { var x = location.hash.slice(1); if (x !== current && MODS.some(function (m) { return m.id === x; })) show(x); });
+  dot();
+  S.start();
+
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  }
+})();

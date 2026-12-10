@@ -1,0 +1,1002 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>El familiómetro</title>
+<style>:root{color-scheme:light;box-sizing:border-box}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600&display=swap">
+<style>
+/* Layout: una columna estrecha tipo libreta; cabecera fija con pestañas, cada pestaña es una hoja. */
+:root {
+  --bg: #EEF2EF;
+  --surface: #FFFFFF;
+  --ink: #1B2420;
+  --muted: #5B6862;
+  --line: #D6DDD8;
+  --line-strong: #A9B6AF;
+  --accent: #2B6A55;
+  --accent-soft: #DDEBE4;
+  --on-accent: #FFFFFF;
+  --warn: #A3401F;
+  --warn-soft: #F7E4DC;
+  --p0: #2F64AE;  --p0-soft: #E0E9F6;
+  --p1: #B5621F;  --p1-soft: #F7E8DA;
+  --p2: #7A4FA6;  --p2-soft: #ECE3F5;
+  --font-display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Figtree", "Helvetica Neue", "Segoe UI", system-ui, sans-serif;
+  --radius: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121815; --surface: #1A221E; --ink: #E4EBE7; --muted: #97A69F;
+    --line: #2B3631; --line-strong: #4A5952; --accent: #7CC2A3; --accent-soft: #213229;
+    --on-accent: #0E1A14; --warn: #F0A184; --warn-soft: #3A2620;
+    --p0: #8DB4EC; --p0-soft: #1E2A3C; --p1: #EBAA74; --p1-soft: #3A2A1C;
+    --p2: #C3A3E6; --p2-soft: #2E2440;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121815; --surface: #1A221E; --ink: #E4EBE7; --muted: #97A69F;
+  --line: #2B3631; --line-strong: #4A5952; --accent: #7CC2A3; --accent-soft: #213229;
+  --on-accent: #0E1A14; --warn: #F0A184; --warn-soft: #3A2620;
+  --p0: #8DB4EC; --p0-soft: #1E2A3C; --p1: #EBAA74; --p1-soft: #3A2A1C;
+  --p2: #C3A3E6; --p2-soft: #2E2440;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink);
+  font-family: var(--font-body); font-size: 16px; line-height: 1.45;
+  -webkit-text-size-adjust: 100%;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.wrap {
+  max-width: 720px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+/* Cabecera */
+.top {
+  position: sticky; top: 0; z-index: 5;
+  background: var(--bg); border-bottom: 1px solid var(--line);
+}
+.top .wrap { padding-block: 14px 0; display: grid; gap: 10px; }
+.brand { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+h1 {
+  font-family: var(--font-display); font-weight: 700; font-size: 1.55rem;
+  letter-spacing: -0.02em; margin: 0; line-height: 1.1;
+}
+.estado {
+  font-size: 0.78rem; font-weight: 600; letter-spacing: 0.02em;
+  padding: 4px 10px; border-radius: 999px; background: var(--surface);
+  border: 1px solid var(--line); color: var(--muted); display: inline-flex; align-items: center; gap: 6px;
+}
+.estado::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--line-strong); }
+.estado[data-k="ok"]::before { background: var(--accent); }
+.estado[data-k="local"]::before { background: var(--p1); }
+.estado[data-k="ro"]::before { background: var(--warn); }
+
+.tabs { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tab {
+  appearance: none; border: 0; background: none; cursor: pointer;
+  padding: 10px 14px 12px; font-weight: 600; color: var(--muted); white-space: nowrap;
+  border-bottom: 3px solid transparent; display: inline-flex; align-items: center; gap: 7px;
+}
+.tab:hover { color: var(--ink); }
+.tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+.badge {
+  font-size: 0.72rem; font-weight: 600; min-width: 20px; height: 20px; padding: 0 6px;
+  border-radius: 999px; background: var(--accent-soft); color: var(--accent);
+  display: inline-grid; place-items: center; font-variant-numeric: tabular-nums;
+}
+.badge:empty { display: none; }
+
+.aviso {
+  margin-top: 14px; padding: 10px 14px; border-radius: var(--radius);
+  background: var(--warn-soft); color: var(--ink); font-size: 0.9rem;
+}
+.aviso b { color: var(--warn); }
+
+main .wrap { padding-block: 22px 64px; }
+fieldset.todo { border: 0; margin: 0; padding: 0; min-width: 0; }
+.panel { display: grid; gap: 16px; }
+.panel-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+h2 {
+  font-family: var(--font-display); font-weight: 600; font-size: 1.3rem; margin: 0;
+  letter-spacing: -0.01em; text-wrap: balance;
+}
+.sub { margin: 2px 0 0; color: var(--muted); font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+
+/* Botones */
+.btn {
+  appearance: none; cursor: pointer; border-radius: 8px; padding: 9px 14px;
+  font-weight: 600; font-size: 0.92rem; border: 1px solid var(--line-strong); background: var(--surface);
+}
+.btn:hover { border-color: var(--ink); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.danger { background: var(--warn); border-color: var(--warn); color: var(--surface); }
+.btn.add {
+  justify-self: start; border-style: dashed; background: transparent; color: var(--accent); border-color: var(--line-strong);
+}
+.confirmar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 0.9rem; }
+.confirmar span { color: var(--warn); font-weight: 600; }
+fieldset:disabled .btn, fieldset:disabled .add { display: none; }
+
+/* La compra */
+.hoja { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.lista { list-style: none; margin: 0; padding: 4px 0; }
+.item {
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px;
+  padding: 4px 8px 4px 14px; border-bottom: 1px solid var(--line);
+}
+.item:last-child { border-bottom: 0; }
+.tick {
+  appearance: none; margin: 0; width: 26px; height: 26px; border-radius: 7px; cursor: pointer;
+  border: 2px solid var(--line-strong); background: var(--surface); display: grid; place-content: center;
+  transition: background-color .15s, border-color .15s;
+}
+.tick::after {
+  content: ""; width: 12px; height: 7px; margin-top: -3px;
+  border-left: 2.5px solid var(--on-accent); border-bottom: 2.5px solid var(--on-accent);
+  transform: rotate(-45deg); opacity: 0;
+}
+.tick:checked { background: var(--accent); border-color: var(--accent); }
+.tick:checked::after { opacity: 1; }
+.campo {
+  min-width: 0; width: 100%; border: 0; background: transparent; padding: 10px 0; outline: none;
+  border-bottom: 2px solid transparent;
+}
+.campo:focus { border-bottom-color: var(--accent); }
+.campo::placeholder { color: var(--line-strong); }
+.item.hecho .campo { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--line-strong); }
+.quitar {
+  appearance: none; border: 0; background: none; cursor: pointer; color: var(--muted);
+  width: 34px; height: 34px; border-radius: 8px; font-size: 1.3rem; line-height: 1; opacity: .55;
+}
+.quitar:hover, .quitar:focus-visible { opacity: 1; background: var(--bg); color: var(--warn); }
+fieldset:disabled .quitar { visibility: hidden; }
+
+.vacio { margin: 0; padding: 22px 16px; color: var(--muted); text-align: center; }
+
+.etiqueta {
+  display: block; font-size: 0.75rem; font-weight: 600; text-transform: uppercase;
+  letter-spacing: 0.08em; color: var(--muted); margin-bottom: 6px;
+}
+textarea {
+  width: 100%; min-height: 110px; resize: vertical; padding: 12px 14px; border-radius: var(--radius);
+  border: 1px solid var(--line); background: var(--surface); line-height: 1.5;
+}
+textarea:focus { outline: none; border-color: var(--accent); }
+#notas-general { min-height: 40vh; }
+#personas {
+  width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface);
+}
+#personas:focus { outline: none; border-color: var(--accent); }
+.ayuda { margin: 6px 0 0; font-size: 0.85rem; color: var(--muted); }
+
+/* Los galenos */
+.filtro { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip-f {
+  appearance: none; cursor: pointer; border: 1px solid var(--line); background: var(--surface);
+  border-radius: 999px; padding: 5px 12px; font-size: 0.85rem; font-weight: 600; color: var(--muted);
+}
+.chip-f[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.citas { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.cita {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 12px 14px 14px; display: grid; gap: 10px;
+}
+.cita.pasada { opacity: .62; }
+.cita-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.esp {
+  flex: 1 1 200px; min-width: 0; border: 0; border-bottom: 2px solid transparent; background: transparent;
+  font-family: var(--font-display); font-weight: 600; font-size: 1.12rem; padding: 4px 0; outline: none;
+}
+.esp:focus { border-bottom-color: var(--accent); }
+.esp::placeholder { color: var(--line-strong); }
+.cuando {
+  font-size: 0.8rem; font-weight: 600; padding: 3px 10px; border-radius: 999px;
+  background: var(--bg); color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.cuando[data-k="pronto"] { background: var(--accent-soft); color: var(--accent); }
+.cuando[data-k="hoy"] { background: var(--accent); color: var(--on-accent); }
+.borrar {
+  appearance: none; border: 1px solid transparent; background: none; cursor: pointer; color: var(--muted);
+  font-size: 0.82rem; font-weight: 600; padding: 4px 8px; border-radius: 6px;
+}
+.borrar:hover { color: var(--warn); border-color: var(--line); }
+.borrar.seguro, .btn.seguro { color: var(--surface); background: var(--warn); border-color: var(--warn); }
+fieldset:disabled .borrar { display: none; }
+.cita-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (min-width: 600px) { .cita-grid { grid-template-columns: 9.5rem 6.5rem 1fr 8rem; } }
+.cita-grid label { display: grid; gap: 3px; min-width: 0; font-size: 0.72rem; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
+.cita-grid input, .cita-grid select {
+  width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--surface);
+  padding: 8px 10px; font-size: 0.95rem; text-transform: none; letter-spacing: 0; font-weight: 500;
+  color: var(--ink); min-height: 40px;
+}
+.cita-grid input:focus, .cita-grid select:focus { outline: none; border-color: var(--accent); }
+.cita-grid .lugar { grid-column: 1 / -1; }
+@media (min-width: 600px) { .cita-grid .lugar { grid-column: auto; } }
+select.paciente { font-weight: 600; cursor: pointer; }
+select.paciente[data-i="0"] { background: var(--p0-soft); color: var(--p0); border-color: transparent; }
+select.paciente[data-i="1"] { background: var(--p1-soft); color: var(--p1); border-color: transparent; }
+select.paciente[data-i="2"] { background: var(--p2-soft); color: var(--p2); border-color: transparent; }
+select.paciente[data-i="t"] { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.sep {
+  font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em;
+  color: var(--muted); padding: 10px 2px 0; display: flex; align-items: center; gap: 10px;
+}
+.sep::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+
+/* Agenda */
+.sep.dia-hoy { color: var(--accent); }
+.sep.dia-hoy::after { background: var(--accent); }
+
+/* Menú semanal */
+.semana { display: grid; gap: 10px; grid-template-columns: 1fr; }
+@media (min-width: 600px) { .semana { grid-template-columns: 1fr 1fr; } }
+.dia {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 12px 14px 14px; display: grid; gap: 8px; min-width: 0;
+}
+.dia h3 {
+  margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 1.05rem;
+  display: flex; align-items: center; gap: 8px;
+}
+.dia.hoy { border-color: var(--accent); }
+.dia.hoy h3::after {
+  content: "Hoy"; font-family: var(--font-body); font-size: 0.72rem; font-weight: 600;
+  padding: 2px 8px; border-radius: 999px; background: var(--accent); color: var(--on-accent);
+}
+.comida { display: grid; grid-template-columns: 3.6rem 1fr; align-items: center; gap: 8px; }
+.comida span {
+  font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted);
+}
+.comida input, .tel input {
+  width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--surface);
+  padding: 8px 10px; min-height: 40px; color: var(--ink);
+}
+.comida input:focus, .tel input:focus { outline: none; border-color: var(--accent); }
+.comida input::placeholder, .tel input::placeholder { color: var(--line-strong); }
+
+/* Teléfonos útiles */
+.tels { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.tel {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 12px 14px; display: grid; gap: 8px;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: "nombre borrar" "num copiar" "nota nota";
+}
+@media (min-width: 600px) {
+  .tel { grid-template-columns: 1fr 11rem auto auto; grid-template-areas: "nombre num copiar borrar" "nota nota nota nota"; }
+}
+.tel .tel-nombre { grid-area: nombre; font-weight: 600; }
+.tel .tel-num { grid-area: num; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
+.tel .tel-nota { grid-area: nota; font-size: 0.92rem; }
+.tel .copiar { grid-area: copiar; padding: 6px 12px; }
+.tel .borrar { grid-area: borrar; justify-self: end; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="brand">
+      <h1>El familiómetro</h1>
+      <span class="estado" id="estado" data-k="">Conectando…</span>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Secciones">
+      <button class="tab" role="tab" id="tab-compra" data-tab="compra" aria-controls="panel-compra">La compra <span class="badge" id="badge-compra"></span></button>
+      <button class="tab" role="tab" id="tab-galenos" data-tab="galenos" aria-controls="panel-galenos">Los galenos <span class="badge" id="badge-galenos"></span></button>
+      <button class="tab" role="tab" id="tab-agenda" data-tab="agenda" aria-controls="panel-agenda">Agenda <span class="badge" id="badge-agenda"></span></button>
+      <button class="tab" role="tab" id="tab-menu" data-tab="menu" aria-controls="panel-menu">Menú semanal</button>
+      <button class="tab" role="tab" id="tab-telefonos" data-tab="telefonos" aria-controls="panel-telefonos">Teléfonos útiles</button>
+      <button class="tab" role="tab" id="tab-notas" data-tab="notas" aria-controls="panel-notas">Notas</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <div class="aviso" id="aviso" hidden></div>
+    <fieldset class="todo" id="todo">
+
+      <section class="panel" id="panel-compra" role="tabpanel" aria-labelledby="tab-compra">
+        <div class="panel-head">
+          <div>
+            <h2>La compra</h2>
+            <p class="sub" id="compra-resumen">Cargando la lista…</p>
+          </div>
+          <div id="nueva-wrap">
+            <button class="btn" id="btn-nueva" type="button">Nueva compra</button>
+          </div>
+        </div>
+        <div class="hoja">
+          <ul class="lista" id="lista-compra"></ul>
+          <p class="vacio" id="compra-vacia" hidden>La lista está vacía. Pulsa «Nueva compra» para preparar 10 huecos, o añade un artículo.</p>
+        </div>
+        <button class="btn add" id="btn-anadir" type="button">+ Añadir artículo</button>
+        <div>
+          <label class="etiqueta" for="notas-compra">Notas</label>
+          <textarea id="notas-compra" placeholder="Marcas, tiendas, ofertas…"></textarea>
+        </div>
+      </section>
+
+      <section class="panel" id="panel-galenos" role="tabpanel" aria-labelledby="tab-galenos" hidden>
+        <div class="panel-head">
+          <div>
+            <h2>Los galenos</h2>
+            <p class="sub" id="citas-resumen">Cargando las citas…</p>
+          </div>
+          <button class="btn primary" id="btn-cita" type="button">+ Nueva cita</button>
+        </div>
+        <div class="filtro" id="filtro" role="group" aria-label="Filtrar por paciente"></div>
+        <ul class="citas" id="lista-citas"></ul>
+        <p class="vacio hoja" id="citas-vacia" hidden>No hay citas apuntadas. Pulsa «Nueva cita» para añadir la primera.</p>
+      </section>
+
+      <section class="panel" id="panel-agenda" role="tabpanel" aria-labelledby="tab-agenda" hidden>
+        <div class="panel-head">
+          <div>
+            <h2>Agenda</h2>
+            <p class="sub" id="agenda-resumen">Cargando la agenda…</p>
+          </div>
+          <button class="btn primary" id="btn-plan" type="button">+ Nuevo plan</button>
+        </div>
+        <ul class="citas" id="lista-agenda"></ul>
+        <p class="vacio hoja" id="agenda-vacia" hidden>No hay nada en la agenda. Pulsa «Nuevo plan» para apuntar cumpleaños, reuniones, viajes o recados.</p>
+      </section>
+
+      <section class="panel" id="panel-menu" role="tabpanel" aria-labelledby="tab-menu" hidden>
+        <div class="panel-head">
+          <div>
+            <h2>Menú semanal</h2>
+            <p class="sub" id="menu-resumen">Cargando el menú…</p>
+          </div>
+          <button class="btn" id="btn-vaciar-menu" type="button">Vaciar semana</button>
+        </div>
+        <div class="semana" id="menu-grid"></div>
+      </section>
+
+      <section class="panel" id="panel-telefonos" role="tabpanel" aria-labelledby="tab-telefonos" hidden>
+        <div class="panel-head">
+          <div>
+            <h2>Teléfonos útiles</h2>
+            <p class="sub" id="tel-resumen">Cargando los teléfonos…</p>
+          </div>
+          <button class="btn primary" id="btn-tel" type="button">+ Nuevo teléfono</button>
+        </div>
+        <ul class="tels" id="lista-tel"></ul>
+        <p class="vacio hoja" id="tel-vacia" hidden>Aún no hay teléfonos. Pulsa «Nuevo teléfono» para apuntar el primero.</p>
+      </section>
+
+      <section class="panel" id="panel-notas" role="tabpanel" aria-labelledby="tab-notas" hidden>
+        <div class="panel-head">
+          <div>
+            <h2>Notas</h2>
+            <p class="sub">Recados, avisos y todo lo que no cabe en otra pestaña.</p>
+          </div>
+        </div>
+        <div>
+          <label class="etiqueta" for="personas">Quién sale en citas y agenda</label>
+          <input type="text" id="personas" autocomplete="off" placeholder="Nombres separados por comas">
+          <p class="ayuda">Aparecen como filtro en «Los galenos» y como opción en «Agenda». Se guardan con tus datos, no en el código.</p>
+        </div>
+        <div>
+          <label class="etiqueta" for="notas-general">Notas de casa</label>
+          <textarea id="notas-general" placeholder="Llamar al fontanero, pagar la comunidad, regar las plantas…"></textarea>
+        </div>
+      </section>
+
+    </fieldset>
+  </div>
+</main>
+
+<script src="js/shim.js"></script>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const PERSONAS_POR_DEFECTO = ["Yo", "Pareja", "Peque"];
+  let PACIENTES = PERSONAS_POR_DEFECTO.slice();
+  const HUECOS = 10;
+
+  const COLECCIONES = ["compra", "citas", "agenda", "notas", "menu", "telefonos"];
+  const state = Object.fromEntries(COLECCIONES.map((c) => [c, new Map()]));
+  const loaded = Object.fromEntries(COLECCIONES.map((c) => [c, false]));
+  const timers = new Map(), chains = new Map(), deleting = new Set();
+  let backend = null, readonly = false, filtro = "";
+
+  const nuevoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const lsGet = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+
+  /* ---------- Almacén ---------- */
+  function dbBackend(db) {
+    return {
+      listen(c, cb) {
+        db.collection(c).onSnapshot(
+          (s) => cb(s.docs.map((d) => ({ id: d.id, ...d.data() }))),
+          () => aviso("Se ha perdido el acceso a los datos. Recarga la página.")
+        );
+      },
+      put: (c, id, d) => db.collection(c).doc(id).set(d),
+      remove: (c, id) => db.collection(c).doc(id).delete(),
+    };
+  }
+
+  async function escribir(fn) {
+    if (readonly) return;
+    try { await fn(); }
+    catch (e) {
+      const code = e && e.code;
+      if (code === "unavailable") {
+        await new Promise((r) => setTimeout(r, 400 + Math.random() * 600));
+        try { await fn(); } catch { aviso("No se ha podido guardar el último cambio. Comprueba que el navegador permite guardar datos de este sitio."); }
+      } else if (code === "invalid_argument" || code === "not_granted" || code === "revoked") {
+        ponerSoloLectura();
+      } else if (code === "quota_exceeded") {
+        aviso("<b>Espacio lleno.</b> Borra citas antiguas o artículos para seguir guardando.");
+      } else {
+        aviso("No se ha podido guardar el último cambio. Recarga la página.");
+      }
+    }
+  }
+
+  // Guarda un documento; con retraso para no escribir en cada tecla.
+  function guardar(col, id, delay = 0) {
+    const k = col + "/" + id;
+    clearTimeout(timers.get(k));
+    const run = () => {
+      timers.delete(k);
+      const cur = state[col].get(id);
+      if (!cur) return;
+      const { id: _omit, ...data } = cur;
+      const p = (chains.get(k) || Promise.resolve()).then(() => escribir(() => backend.put(col, id, data)));
+      chains.set(k, p);
+      p.finally(() => { if (chains.get(k) === p) chains.delete(k); });
+    };
+    if (delay) timers.set(k, setTimeout(run, delay)); else run();
+  }
+  const pendiente = (col, id) => timers.has(col + "/" + id) || chains.has(col + "/" + id);
+
+  function editar(col, id, patch, delay = 0) {
+    if (readonly) return;
+    state[col].set(id, { ...(state[col].get(id) || { id }), ...patch, id });
+    guardar(col, id, delay);
+  }
+  function borrar(col, id) {
+    if (readonly) return;
+    const k = col + "/" + id;
+    clearTimeout(timers.get(k)); timers.delete(k);
+    state[col].delete(id);
+    deleting.add(k);
+    const p = (chains.get(k) || Promise.resolve()).then(() => escribir(() => backend.remove(col, id)));
+    chains.set(k, p);
+    p.finally(() => { deleting.delete(k); if (chains.get(k) === p) chains.delete(k); });
+  }
+
+  function alRecibir(col, docs) {
+    const next = new Map();
+    for (const d of docs) {
+      if (deleting.has(col + "/" + d.id)) continue;
+      next.set(d.id, pendiente(col, d.id) && state[col].has(d.id) ? state[col].get(d.id) : d);
+    }
+    for (const [id, v] of state[col]) if (!next.has(id) && pendiente(col, id)) next.set(id, v);
+    state[col] = next;
+    loaded[col] = true;
+    if (col === "notas") aplicarPersonas();
+    pintar(col);
+  }
+
+  /* ---------- Utilidades de DOM ---------- */
+  const fijar = (el, v) => { if (document.activeElement !== el && el.value !== v) el.value = v; };
+  function sincronizar(ul, items, nodes, crear, actualizar) {
+    const ids = new Set(items.map((i) => i.id));
+    for (const [id, n] of nodes) if (!ids.has(id)) { n.remove(); nodes.delete(id); }
+    let prev = null;
+    for (const it of items) {
+      let n = nodes.get(it.id);
+      if (!n) { n = crear(it); nodes.set(it.id, n); }
+      actualizar(n, it);
+      const want = prev ? prev.nextSibling : ul.firstChild;
+      if (n !== want) ul.insertBefore(n, want);
+      prev = n;
+    }
+  }
+
+  /* ---------- Personas (citas y agenda) ---------- */
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const parsePersonas = (t) => {
+    const l = String(t || "").split(",").map((x) => x.trim()).filter(Boolean);
+    return [...new Set(l)].slice(0, 12);
+  };
+  const colorDe = (v) => { if (v === "Todos") return "t"; const i = PACIENTES.indexOf(v); return i < 0 ? "" : String(i % 3); };
+  function opcionesSelect(sel, lista, actual) {
+    const vals = actual && !lista.includes(actual) ? [...lista, actual] : lista;
+    sel.innerHTML = '<option value="">Elegir…</option>' + vals.map((p) => `<option>${esc(p)}</option>`).join("");
+  }
+  function pintarFiltro() {
+    const f = $("#filtro");
+    if (loaded.notas && !PACIENTES.includes(filtro)) filtro = "";
+    f.innerHTML = [["", "Todos"], ...PACIENTES.map((p) => [p, p])]
+      .map(([v, t]) => `<button class="chip-f" type="button" data-f="${esc(v)}" aria-pressed="${v === filtro}">${esc(t)}</button>`).join("");
+  }
+  function aplicarPersonas() {
+    const doc = state.notas.get("personas");
+    const nuevas = doc && parsePersonas(doc.texto).length ? parsePersonas(doc.texto) : PERSONAS_POR_DEFECTO.slice();
+    if (JSON.stringify(nuevas) === JSON.stringify(PACIENTES)) return;
+    PACIENTES = nuevas;
+    if (!PACIENTES.includes(filtro)) filtro = "";
+    pintarFiltro();
+    listaCitas.textContent = ""; nodosCitas.clear(); ordenCitas = [];
+    listaAg.textContent = ""; nodosAg.clear(); ordenAg = [];
+    pintarCitas(); pintarAgenda();
+  }
+
+  /* ---------- La compra ---------- */
+  const listaCompra = $("#lista-compra"), nodosCompra = new Map();
+  function filaCompra(it) {
+    const li = document.createElement("li");
+    li.className = "item";
+    li.innerHTML = '<input type="checkbox" class="tick"><input type="text" class="campo" placeholder="Artículo" autocomplete="off"><button type="button" class="quitar" aria-label="Quitar artículo">×</button>';
+    const [chk, txt, x] = li.children;
+    chk.id = "chk-" + it.id; txt.id = "txt-" + it.id;
+    chk.addEventListener("change", () => editar("compra", it.id, { hecho: chk.checked }));
+    txt.addEventListener("input", () => editar("compra", it.id, { texto: txt.value }, 600));
+    txt.addEventListener("blur", () => { if (timers.has("compra/" + it.id)) guardar("compra", it.id); });
+    txt.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter") return;
+      e.preventDefault();
+      const sig = li.nextElementSibling;
+      if (sig) sig.querySelector(".campo").focus(); else anadirArticulo();
+    });
+    x.addEventListener("click", () => { borrar("compra", it.id); pintar("compra"); });
+    return li;
+  }
+  function actFilaCompra(li, it) {
+    const [chk, txt] = li.children;
+    chk.checked = !!it.hecho;
+    chk.setAttribute("aria-label", it.hecho ? "Comprado" : "Marcar como comprado");
+    fijar(txt, it.texto || "");
+    li.classList.toggle("hecho", !!it.hecho);
+  }
+  const itemsCompra = () => [...state.compra.values()].sort((a, b) => (a.orden || 0) - (b.orden || 0) || a.id.localeCompare(b.id));
+  function pintarCompra() {
+    const items = itemsCompra();
+    sincronizar(listaCompra, items, nodosCompra, filaCompra, actFilaCompra);
+    const llenos = items.filter((i) => (i.texto || "").trim());
+    const hechos = llenos.filter((i) => i.hecho).length;
+    $("#compra-vacia").hidden = !loaded.compra || items.length > 0;
+    $("#compra-resumen").textContent = !loaded.compra ? "Cargando la lista…"
+      : !llenos.length ? "Lista sin empezar"
+      : hechos === llenos.length ? `Todo comprado (${hechos})`
+      : `${hechos} de ${llenos.length} comprados`;
+    $("#badge-compra").textContent = loaded.compra && llenos.length - hechos > 0 ? llenos.length - hechos : "";
+  }
+  function anadirArticulo() {
+    const id = nuevoId();
+    const max = Math.max(0, ...[...state.compra.values()].map((i) => i.orden || 0));
+    editar("compra", id, { texto: "", hecho: false, orden: max + 1 });
+    pintar("compra");
+    nodosCompra.get(id)?.querySelector(".campo").focus();
+  }
+  function nuevaCompra() {
+    for (const id of [...state.compra.keys()]) borrar("compra", id);
+    const base = Date.now();
+    for (let i = 0; i < HUECOS; i++) editar("compra", nuevoId(), { texto: "", hecho: false, orden: base + i });
+    editar("notas", "compra", { texto: "" });
+    pintar("compra"); pintar("notas");
+  }
+  $("#btn-anadir").addEventListener("click", anadirArticulo);
+
+  const nuevaWrap = $("#nueva-wrap");
+  function botonNueva() {
+    nuevaWrap.innerHTML = '<button class="btn" id="btn-nueva" type="button">Nueva compra</button>';
+    nuevaWrap.firstChild.addEventListener("click", pedirConfirmacion);
+  }
+  function pedirConfirmacion() {
+    nuevaWrap.innerHTML = '<div class="confirmar"><span>¿Borrar la lista y sus notas?</span><button class="btn danger" type="button">Sí, empezar de cero</button><button class="btn" type="button">Cancelar</button></div>';
+    const [, si, no] = nuevaWrap.firstChild.children;
+    si.addEventListener("click", () => { nuevaCompra(); botonNueva(); });
+    no.addEventListener("click", botonNueva);
+    no.focus();
+  }
+  $("#btn-nueva").addEventListener("click", pedirConfirmacion);
+
+  /* ---------- Los galenos ---------- */
+  const listaCitas = $("#lista-citas"), nodosCitas = new Map();
+  const hoyStr = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+  const fmt = new Intl.DateTimeFormat("es-ES", { weekday: "short", day: "numeric", month: "short" });
+  function cuando(dia) {
+    if (!dia) return { t: "Sin fecha", k: "" };
+    const [y, m, d] = dia.split("-").map(Number);
+    const fecha = new Date(y, m - 1, d);
+    const [hy, hm, hd] = hoyStr().split("-").map(Number);
+    const dias = Math.round((Date.UTC(y, m - 1, d) - Date.UTC(hy, hm - 1, hd)) / 864e5);
+    const f = fmt.format(fecha).replace(/\./g, "");
+    if (dias === 0) return { t: "Hoy", k: "hoy" };
+    if (dias === 1) return { t: "Mañana · " + f, k: "pronto" };
+    if (dias > 1 && dias <= 7) return { t: `En ${dias} días · ${f}`, k: "pronto" };
+    return { t: f, k: "" };
+  }
+  function filaCita(it) {
+    const li = document.createElement("li");
+    li.className = "cita";
+    li.innerHTML = `
+      <div class="cita-top">
+        <input type="text" class="esp" placeholder="Especialidad (p. ej. Dermatología)" aria-label="Especialidad" autocomplete="off">
+        <span class="cuando"></span>
+        <button type="button" class="borrar">Borrar</button>
+      </div>
+      <div class="cita-grid">
+        <label>Día<input type="date" class="f-dia"></label>
+        <label>Hora<input type="time" class="f-hora"></label>
+        <label class="lugar">Lugar<input type="text" class="f-lugar" placeholder="Centro de salud, hospital…" autocomplete="off"></label>
+        <label>Paciente<select class="paciente"></select></label>
+      </div>`;
+    const q = (s) => li.querySelector(s);
+    const campos = { esp: "especialidad", ".f-dia": "dia", ".f-hora": "hora", ".f-lugar": "lugar" };
+    for (const [sel, campo] of Object.entries(campos)) {
+      const el = q(sel === "esp" ? ".esp" : sel);
+      el.id = campo + "-" + it.id;
+      const texto = el.type === "text";
+      el.addEventListener(texto ? "input" : "change", () => editar("citas", it.id, { [campo]: el.value }, texto ? 600 : 0));
+      el.addEventListener("blur", () => { if (timers.has("citas/" + it.id)) guardar("citas", it.id); });
+    }
+    const sel = q(".paciente");
+    sel.id = "paciente-" + it.id;
+    opcionesSelect(sel, PACIENTES, it.paciente);
+    sel.addEventListener("change", () => { sel.dataset.i = colorDe(sel.value); editar("citas", it.id, { paciente: sel.value }); });
+    const b = q(".borrar");
+    let t;
+    b.addEventListener("click", () => {
+      if (b.classList.contains("seguro")) { clearTimeout(t); borrar("citas", it.id); pintar("citas"); return; }
+      b.classList.add("seguro"); b.textContent = "¿Seguro?";
+      t = setTimeout(() => { b.classList.remove("seguro"); b.textContent = "Borrar"; }, 3000);
+    });
+    return li;
+  }
+  function actFilaCita(li, it) {
+    const q = (s) => li.querySelector(s);
+    fijar(q(".esp"), it.especialidad || "");
+    fijar(q(".f-dia"), it.dia || "");
+    fijar(q(".f-hora"), it.hora || "");
+    fijar(q(".f-lugar"), it.lugar || "");
+    const sel = q(".paciente");
+    if (it.paciente && ![...sel.options].some((o) => o.value === it.paciente)) opcionesSelect(sel, PACIENTES, it.paciente);
+    fijar(sel, it.paciente || "");
+    sel.dataset.i = colorDe(sel.value);
+    const c = cuando(it.dia);
+    const ch = q(".cuando");
+    ch.textContent = c.t; ch.dataset.k = c.k;
+    li.classList.toggle("pasada", !!it.dia && it.dia < hoyStr());
+  }
+  const sep = document.createElement("li");
+  sep.className = "sep"; sep.textContent = "Pasadas";
+  let ordenCitas = [];
+  function pintarCitas() {
+    const hoy = hoyStr();
+    const todas = [...state.citas.values()];
+    const vis = todas.filter((c) => !filtro || c.paciente === filtro);
+    const clave = (c) => (c.dia || "") + " " + (c.hora || "99:99");
+    const sinFecha = vis.filter((c) => !c.dia).sort((a, b) => (b.creada || 0) - (a.creada || 0));
+    const proximas = vis.filter((c) => c.dia && c.dia >= hoy).sort((a, b) => clave(a).localeCompare(clave(b)));
+    const pasadas = vis.filter((c) => c.dia && c.dia < hoy).sort((a, b) => clave(b).localeCompare(clave(a)));
+    let orden = [...sinFecha, ...proximas, ...(pasadas.length ? [{ id: "__sep" }] : []), ...pasadas];
+    // Mientras se edita una cita no se reordena la lista, para no perder el foco.
+    if (listaCitas.contains(document.activeElement) && ordenCitas.length) {
+      const pos = new Map(ordenCitas.map((id, i) => [id, i]));
+      orden.sort((a, b) => (pos.get(a.id) ?? -1) - (pos.get(b.id) ?? -1));
+    }
+    ordenCitas = orden.map((c) => c.id);
+    nodosCitas.set("__sep", sep);
+    sincronizar(listaCitas, orden, nodosCitas, filaCita, (n, it) => { if (it.id !== "__sep") actFilaCita(n, it); });
+    const prox = todas.filter((c) => c.dia && c.dia >= hoy).length;
+    $("#citas-vacia").hidden = !loaded.citas || vis.length > 0;
+    $("#citas-vacia").textContent = filtro && todas.length
+      ? `${filtro} no tiene citas apuntadas.`
+      : "No hay citas apuntadas. Pulsa «Nueva cita» para añadir la primera.";
+    $("#citas-resumen").textContent = !loaded.citas ? "Cargando las citas…"
+      : prox === 0 ? "Ninguna cita próxima" : prox === 1 ? "1 cita próxima" : `${prox} citas próximas`;
+    $("#badge-galenos").textContent = loaded.citas && prox ? prox : "";
+  }
+  listaCitas.addEventListener("focusout", () => setTimeout(() => { if (!listaCitas.contains(document.activeElement)) pintarCitas(); }, 0));
+  $("#btn-cita").addEventListener("click", () => {
+    const id = nuevoId();
+    editar("citas", id, { especialidad: "", dia: "", hora: "", lugar: "", paciente: filtro, creada: Date.now() });
+    pintar("citas");
+    nodosCitas.get(id)?.querySelector(".esp").focus();
+  });
+  $("#filtro").addEventListener("click", (e) => {
+    const b = e.target.closest(".chip-f");
+    if (!b) return;
+    filtro = b.dataset.f;
+    lsSet("casa-en-orden:filtro", filtro);
+    for (const x of document.querySelectorAll(".chip-f")) x.setAttribute("aria-pressed", String(x === b));
+    pintarCitas();
+  });
+
+  /* ---------- Notas ---------- */
+  const areas = { compra: $("#notas-compra"), general: $("#notas-general") };
+  for (const [id, el] of Object.entries(areas)) {
+    el.addEventListener("input", () => editar("notas", id, { texto: el.value }, 700));
+    el.addEventListener("blur", () => { if (timers.has("notas/" + id)) guardar("notas", id); });
+  }
+  const personasEl = $("#personas");
+  personasEl.addEventListener("input", () => editar("notas", "personas", { texto: personasEl.value }, 700));
+  personasEl.addEventListener("change", () => { guardar("notas", "personas"); aplicarPersonas(); pintarCitas(); pintarAgenda(); });
+  function pintarNotas() {
+    for (const [id, el] of Object.entries(areas)) fijar(el, state.notas.get(id)?.texto || "");
+    fijar(personasEl, state.notas.get("personas")?.texto || "");
+  }
+
+  // Botón de borrado en dos pasos: el primer toque pide confirmación durante 3 s.
+  function dosPasos(b, texto, alConfirmar) {
+    let t;
+    b.addEventListener("click", () => {
+      if (b.classList.contains("seguro")) { clearTimeout(t); b.classList.remove("seguro"); b.textContent = texto; alConfirmar(); return; }
+      b.classList.add("seguro"); b.textContent = "¿Seguro?";
+      t = setTimeout(() => { b.classList.remove("seguro"); b.textContent = texto; }, 3000);
+    });
+  }
+
+  /* ---------- Menú semanal ---------- */
+  const DIAS = [["lunes", "Lunes"], ["martes", "Martes"], ["miercoles", "Miércoles"], ["jueves", "Jueves"], ["viernes", "Viernes"], ["sabado", "Sábado"], ["domingo", "Domingo"]];
+  const COMIDAS = [["comida", "Comida", "Lentejas con verduras"], ["cena", "Cena", "Tortilla y ensalada"]];
+  const menuEls = {};
+  for (const [id, nombre] of DIAS) {
+    const d = document.createElement("div");
+    d.className = "dia";
+    d.innerHTML = `<h3>${nombre}</h3>` + COMIDAS.map(([c, et, ej]) =>
+      `<label class="comida"><span>${et}</span><input type="text" id="menu-${id}-${c}" placeholder="${ej}" autocomplete="off"></label>`).join("");
+    menuEls[id] = d;
+    for (const [c] of COMIDAS) {
+      const el = d.querySelector(`#menu-${id}-${c}`);
+      el.addEventListener("input", () => editar("menu", id, { [c]: el.value }, 600));
+      el.addEventListener("blur", () => { if (timers.has("menu/" + id)) guardar("menu", id); });
+    }
+    $("#menu-grid").appendChild(d);
+  }
+  function pintarMenu() {
+    const hoy = (new Date().getDay() + 6) % 7;
+    let llenas = 0;
+    DIAS.forEach(([id], i) => {
+      const doc = state.menu.get(id) || {};
+      for (const [c] of COMIDAS) {
+        fijar(menuEls[id].querySelector(`#menu-${id}-${c}`), doc[c] || "");
+        if ((doc[c] || "").trim()) llenas++;
+      }
+      menuEls[id].classList.toggle("hoy", i === hoy);
+    });
+    $("#menu-resumen").textContent = !loaded.menu ? "Cargando el menú…"
+      : llenas === 0 ? "Semana sin planificar" : `${llenas} de 14 comidas pensadas`;
+  }
+  dosPasos($("#btn-vaciar-menu"), "Vaciar semana", () => {
+    for (const [id] of DIAS) if (state.menu.has(id)) editar("menu", id, { comida: "", cena: "" });
+    pintarMenu();
+  });
+
+  /* ---------- Teléfonos útiles ---------- */
+  const listaTel = $("#lista-tel"), nodosTel = new Map();
+  const CAMPOS_TEL = [["tel-nombre", "nombre"], ["tel-num", "numero"], ["tel-nota", "nota"]];
+  function filaTel(it) {
+    const li = document.createElement("li");
+    li.className = "tel";
+    li.innerHTML = `
+      <input type="text" class="tel-nombre" placeholder="Nombre (p. ej. Farmacia de guardia)" aria-label="Nombre" autocomplete="off">
+      <input type="tel" class="tel-num" inputmode="tel" placeholder="Teléfono" aria-label="Teléfono" autocomplete="off">
+      <button type="button" class="btn copiar">Copiar</button>
+      <button type="button" class="borrar">Borrar</button>
+      <input type="text" class="tel-nota" placeholder="Nota: horario, dirección, extensión…" aria-label="Nota" autocomplete="off">`;
+    for (const [cls, campo] of CAMPOS_TEL) {
+      const el = li.querySelector("." + cls);
+      el.id = cls + "-" + it.id;
+      el.addEventListener("input", () => editar("telefonos", it.id, { [campo]: el.value }, 600));
+      el.addEventListener("blur", () => { if (timers.has("telefonos/" + it.id)) guardar("telefonos", it.id); });
+    }
+    const num = li.querySelector(".tel-num"), cp = li.querySelector(".copiar");
+    cp.addEventListener("click", () => {
+      const v = num.value.trim();
+      if (!v) return;
+      const hecho = () => { cp.textContent = "Copiado"; setTimeout(() => { cp.textContent = "Copiar"; }, 1500); };
+      try { navigator.clipboard.writeText(v).then(hecho, () => num.select()); } catch { num.select(); }
+    });
+    dosPasos(li.querySelector(".borrar"), "Borrar", () => { borrar("telefonos", it.id); pintarTel(); });
+    return li;
+  }
+  function actFilaTel(li, it) {
+    for (const [cls, campo] of CAMPOS_TEL) fijar(li.querySelector("." + cls), it[campo] || "");
+  }
+  function pintarTel() {
+    const items = [...state.telefonos.values()].sort((a, b) => (a.creada || 0) - (b.creada || 0) || a.id.localeCompare(b.id));
+    sincronizar(listaTel, items, nodosTel, filaTel, actFilaTel);
+    $("#tel-vacia").hidden = !loaded.telefonos || items.length > 0;
+    $("#tel-resumen").textContent = !loaded.telefonos ? "Cargando los teléfonos…"
+      : items.length === 1 ? "1 teléfono apuntado" : `${items.length} teléfonos apuntados`;
+  }
+  $("#btn-tel").addEventListener("click", () => {
+    const id = nuevoId();
+    editar("telefonos", id, { nombre: "", numero: "", nota: "", creada: Date.now() });
+    pintarTel();
+    nodosTel.get(id)?.querySelector(".tel-nombre").focus();
+  });
+
+  /* ---------- Agenda ---------- */
+  const listaAg = $("#lista-agenda"), nodosAg = new Map();
+  const CAMPOS_AG = [["ev-titulo", "titulo", true], ["ev-dia", "dia", false], ["ev-hora", "hora", false], ["ev-nota", "nota", true]];
+  const isoLocal = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  function etiquetaDia(dia) {
+    const [y, m, d] = dia.split("-").map(Number);
+    const f = fmt.format(new Date(y, m - 1, d)).replace(/\./g, "");
+    const manana = new Date(); manana.setDate(manana.getDate() + 1);
+    if (dia === hoyStr()) return "Hoy · " + f;
+    if (dia === isoLocal(manana)) return "Mañana · " + f;
+    return f;
+  }
+  function filaAg(it) {
+    const li = document.createElement("li");
+    if (it.sep) { li.className = "sep"; return li; }
+    li.className = "cita";
+    li.innerHTML = `
+      <div class="cita-top">
+        <input type="text" class="esp ev-titulo" placeholder="Qué (p. ej. Cumpleaños de la abuela)" aria-label="Qué" autocomplete="off">
+        <button type="button" class="borrar">Borrar</button>
+      </div>
+      <div class="cita-grid">
+        <label>Día<input type="date" class="ev-dia"></label>
+        <label>Hora<input type="time" class="ev-hora"></label>
+        <label class="lugar">Dónde / nota<input type="text" class="ev-nota" placeholder="Lugar, qué llevar…" autocomplete="off"></label>
+        <label>Quién<select class="paciente ev-quien"></select></label>
+      </div>`;
+    for (const [cls, campo, texto] of CAMPOS_AG) {
+      const el = li.querySelector("." + cls);
+      el.id = cls + "-" + it.id;
+      el.addEventListener(texto ? "input" : "change", () => editar("agenda", it.id, { [campo]: el.value }, texto ? 600 : 0));
+      el.addEventListener("blur", () => { if (timers.has("agenda/" + it.id)) guardar("agenda", it.id); });
+    }
+    const sel = li.querySelector(".ev-quien");
+    sel.id = "ev-quien-" + it.id;
+    opcionesSelect(sel, ["Todos", ...PACIENTES], it.quien);
+    sel.addEventListener("change", () => { sel.dataset.i = colorDe(sel.value); editar("agenda", it.id, { quien: sel.value }); });
+    dosPasos(li.querySelector(".borrar"), "Borrar", () => { borrar("agenda", it.id); pintarAgenda(); });
+    return li;
+  }
+  function actFilaAg(li, it) {
+    if (it.sep) { li.textContent = it.texto; li.classList.toggle("dia-hoy", !!it.hoy); return; }
+    for (const [cls, campo] of CAMPOS_AG) fijar(li.querySelector("." + cls), it[campo] || "");
+    const sel = li.querySelector(".ev-quien");
+    if (it.quien && ![...sel.options].some((o) => o.value === it.quien)) opcionesSelect(sel, ["Todos", ...PACIENTES], it.quien);
+    fijar(sel, it.quien || "");
+    sel.dataset.i = colorDe(sel.value);
+    li.classList.toggle("pasada", !!it.dia && it.dia < hoyStr());
+  }
+  let ordenAg = [];
+  function pintarAgenda() {
+    const hoy = hoyStr();
+    const todos = [...state.agenda.values()];
+    const hora = (e) => e.hora || "";
+    const sinFecha = todos.filter((e) => !e.dia).sort((a, b) => (b.creada || 0) - (a.creada || 0));
+    const proximos = todos.filter((e) => e.dia && e.dia >= hoy).sort((a, b) => (a.dia + hora(a)).localeCompare(b.dia + hora(b)));
+    const pasados = todos.filter((e) => e.dia && e.dia < hoy).sort((a, b) => (b.dia + hora(b)).localeCompare(a.dia + hora(a)));
+    let orden = [];
+    if (sinFecha.length) orden.push({ id: "__sin", sep: true, texto: "Sin fecha" }, ...sinFecha);
+    let ultimo = null;
+    for (const e of proximos) {
+      if (e.dia !== ultimo) { orden.push({ id: "__d" + e.dia, sep: true, texto: etiquetaDia(e.dia), hoy: e.dia === hoy }); ultimo = e.dia; }
+      orden.push(e);
+    }
+    if (pasados.length) orden.push({ id: "__pas", sep: true, texto: "Pasados" }, ...pasados);
+    // Mientras se edita un plan no se reordena la lista, para no perder el foco.
+    if (listaAg.contains(document.activeElement) && ordenAg.length) {
+      const pos = new Map(ordenAg.map((id, i) => [id, i]));
+      orden = orden.filter((e) => !e.sep || pos.has(e.id));
+      orden.sort((a, b) => (pos.get(a.id) ?? -1) - (pos.get(b.id) ?? -1));
+    }
+    ordenAg = orden.map((e) => e.id);
+    sincronizar(listaAg, orden, nodosAg, filaAg, actFilaAg);
+    const limite = new Date(); limite.setDate(limite.getDate() + 7);
+    const semana = proximos.filter((e) => e.dia <= isoLocal(limite)).length;
+    $("#agenda-vacia").hidden = !loaded.agenda || todos.length > 0;
+    $("#agenda-resumen").textContent = !loaded.agenda ? "Cargando la agenda…"
+      : !proximos.length ? "Nada previsto"
+      : `${proximos.length} ${proximos.length === 1 ? "plan próximo" : "planes próximos"}` + (semana ? `, ${semana} esta semana` : "");
+    $("#badge-agenda").textContent = loaded.agenda && semana ? semana : "";
+  }
+  listaAg.addEventListener("focusout", () => setTimeout(() => { if (!listaAg.contains(document.activeElement)) pintarAgenda(); }, 0));
+  $("#btn-plan").addEventListener("click", () => {
+    const id = nuevoId();
+    editar("agenda", id, { titulo: "", dia: "", hora: "", nota: "", quien: "", creada: Date.now() });
+    pintarAgenda();
+    nodosAg.get(id)?.querySelector(".ev-titulo").focus();
+  });
+
+  function pintar(col) {
+    if (col === "compra") pintarCompra();
+    else if (col === "citas") pintarCitas();
+    else if (col === "agenda") pintarAgenda();
+    else if (col === "menu") pintarMenu();
+    else if (col === "telefonos") pintarTel();
+    else pintarNotas();
+  }
+
+  /* ---------- Pestañas ---------- */
+  const TABS = ["compra", "galenos", "agenda", "menu", "telefonos", "notas"];
+  function abrir(tab, foco) {
+    if (!TABS.includes(tab)) tab = "compra";
+    for (const t of TABS) {
+      const btn = $("#tab-" + t), on = t === tab;
+      btn.setAttribute("aria-selected", String(on));
+      btn.tabIndex = on ? 0 : -1;
+      $("#panel-" + t).hidden = !on;
+    }
+    lsSet("casa-en-orden:tab", tab);
+    if (foco) $("#tab-" + tab).focus();
+  }
+  document.querySelector(".tabs").addEventListener("click", (e) => {
+    const b = e.target.closest(".tab");
+    if (b) { abrir(b.dataset.tab); try { history.replaceState(null, "", "#" + b.dataset.tab); } catch {} }
+  });
+  document.querySelector(".tabs").addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    const i = TABS.findIndex((t) => $("#tab-" + t).getAttribute("aria-selected") === "true");
+    abrir(TABS[(i + (e.key === "ArrowRight" ? 1 : TABS.length - 1)) % TABS.length], true);
+  });
+  window.addEventListener("hashchange", () => abrir(location.hash.slice(1)));
+  abrir(TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : lsGet("casa-en-orden:tab") || "compra");
+
+  filtro = lsGet("casa-en-orden:filtro") || "";
+  pintarFiltro();
+
+  /* ---------- Estado ---------- */
+  function estado(k, t) { const e = $("#estado"); e.dataset.k = k; e.textContent = t; }
+  function aviso(html) { const a = $("#aviso"); a.innerHTML = html; a.hidden = false; }
+  function ponerSoloLectura() {
+    if (readonly) return;
+    readonly = true;
+    $("#todo").disabled = true;
+    estado("ro", "Solo lectura");
+    aviso("<b>Solo lectura.</b> Puedes ver la lista, pero no cambiarla.");
+  }
+
+  async function iniciar() {
+    let db = null, user = null;
+    try { [db, user] = await Promise.all([window.claude?.use?.("db") ?? null, window.claude?.use?.("user") ?? null]); } catch {}
+    if (db) {
+      backend = dbBackend(db);
+      estado("ok", "Guardado");
+      let puede = null;
+      try { puede = await user?.can?.("data.write"); } catch {}
+      if (puede === false) ponerSoloLectura();
+    } else {
+      backend = { listen(c, cb) { cb([]); }, put: async () => { throw { code: "unavailable" }; }, remove: async () => {} };
+      estado("local", "Sin guardar");
+      aviso("<b>Sin guardar.</b> El navegador no permite guardar datos de este sitio.");
+    }
+    for (const c of COLECCIONES) backend.listen(c, (docs) => alRecibir(c, docs));
+    // Primera vez: diez huecos para la compra.
+    setTimeout(() => {
+      if (db && !lsGet("casa-en-orden:iniciado") && state.compra.size === 0) {
+        lsSet("casa-en-orden:iniciado", "1");
+        const base = Date.now();
+        for (let i = 0; i < HUECOS; i++) editar("compra", nuevoId(), { texto: "", hecho: false, orden: base + i });
+        pintar("compra");
+      }
+    }, 150);
+  }
+  pintarCompra(); pintarCitas(); pintarAgenda(); pintarMenu(); pintarTel();
+  iniciar();
+})();
+</script>
+
+</body></html>

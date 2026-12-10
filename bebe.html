@@ -1,0 +1,738 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}</style>
+<title>Diario del bebé</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap">
+
+<style>
+:root {
+  --ground: #f4f2ed;
+  --surface: #fffefb;
+  --surface-2: #ece9e2;
+  --ink: #1e242e;
+  --muted: #6f7683;
+  --line: #ddd8cf;
+  --accent: #3a5d8f;
+  --accent-ink: #ffffff;
+  --accent-soft: #e2e8f2;
+  --late: #a2452e;
+  --ok: #3d6a4c;
+  --radius: 16px;
+  --shadow: 0 1px 1px rgba(30,36,46,.04), 0 6px 20px rgba(30,36,46,.06);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --sans: "Figtree", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --display: "Instrument Serif", ui-serif, Georgia, serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ground: #14171d;
+    --surface: #1c2029;
+    --surface-2: #252a35;
+    --ink: #e8eaef;
+    --muted: #99a1b0;
+    --line: #2e3440;
+    --accent: #8fb2e0;
+    --accent-ink: #10151d;
+    --accent-soft: #24303f;
+    --late: #e0866c;
+    --ok: #82b795;
+    --shadow: none;
+  }
+}
+:root[data-theme="dark"] {
+  --ground: #14171d;
+  --surface: #1c2029;
+  --surface-2: #252a35;
+  --ink: #e8eaef;
+  --muted: #99a1b0;
+  --line: #2e3440;
+  --accent: #8fb2e0;
+  --accent-ink: #10151d;
+  --accent-soft: #24303f;
+  --late: #e0866c;
+  --ok: #82b795;
+  --shadow: none;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.45;
+  padding-bottom: calc(72px + var(--safe-b));
+  -webkit-text-size-adjust: 100%;
+}
+
+/* ---------- cabecera ---------- */
+.top {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; align-items: baseline; gap: 12px;
+  padding: 14px 18px 12px;
+  background: var(--ground);
+  border-bottom: 1px solid var(--line);
+}
+.top h1 {
+  font-family: var(--display); font-weight: 400; font-size: 26px;
+  margin: 0; flex: 1; letter-spacing: .01em;
+}
+.chip {
+  font-size: 12px; color: var(--muted); border: 1px solid var(--line);
+  background: var(--surface); border-radius: 999px; padding: 4px 11px;
+  display: inline-flex; align-items: center; gap: 6px; cursor: default;
+  font-family: var(--sans);
+}
+.chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+.chip[data-state="saved"]::before { background: var(--ok); }
+.chip[data-state="saving"]::before { background: var(--accent); animation: pulse 1s ease-in-out infinite; }
+.chip[data-state="error"]::before, .chip[data-state="readonly"]::before { background: var(--late); }
+.chip[data-state="error"] { cursor: pointer; color: var(--late); border-color: var(--late); }
+@keyframes pulse { 50% { opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { .chip[data-state="saving"]::before { animation: none; } }
+
+main { max-width: 640px; margin: 0 auto; padding: 18px 16px 32px; }
+h2 {
+  font-family: var(--display); font-weight: 400; font-size: 30px;
+  margin: 0 0 4px; letter-spacing: .01em; text-wrap: balance;
+}
+.sub { color: var(--muted); font-size: 14px; margin: 0 0 18px; }
+
+/* ---------- tarjetas y formularios ---------- */
+.card {
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow);
+}
+.stack { display: flex; flex-direction: column; gap: 12px; }
+label { display: block; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+input, select, textarea {
+  display: block; width: 100%; margin-top: 6px; padding: 12px 13px;
+  font: inherit; color: var(--ink); background: var(--ground);
+  border: 1px solid var(--line); border-radius: 11px; appearance: none;
+}
+textarea { resize: vertical; }
+.row { display: flex; gap: 12px; }
+.row > * { flex: 1; }
+button {
+  font: inherit; font-weight: 600; cursor: pointer;
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  border-radius: 11px; padding: 13px 16px; min-height: 48px;
+}
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; width: 100%; }
+button.ghost { background: transparent; }
+button.link { border: 0; background: none; color: var(--accent); padding: 4px; min-height: 0; text-decoration: underline; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+details > summary { font-weight: 600; font-size: 14px; color: var(--muted); cursor: pointer; padding: 4px 0; }
+details[open] > summary { margin-bottom: 12px; }
+
+.quick { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.quick.three { grid-template-columns: repeat(3, 1fr); }
+.quick button {
+  min-height: 76px; font-size: 17px; background: var(--surface);
+  box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 2px; align-items: center; justify-content: center;
+}
+.quick button small { font-weight: 500; font-size: 12px; color: var(--muted); }
+.quick button:active { background: var(--accent-soft); }
+
+/* ---------- resumen ---------- */
+.summary { background: var(--accent-soft); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; }
+.summary .big { font-family: var(--display); font-size: 32px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.summary p { margin: 4px 0 0; font-size: 14px; color: var(--muted); }
+
+/* ---------- listas ---------- */
+.day {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 10px;
+  font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
+  color: var(--muted); padding: 14px 4px 6px;
+}
+.day::first-letter { text-transform: uppercase; }
+.entry {
+  display: flex; align-items: flex-start; gap: 12px;
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: 13px; padding: 12px 12px 12px 14px; box-shadow: var(--shadow);
+}
+.entry + .entry { margin-top: 8px; }
+.entry .grow { flex: 1; min-width: 0; }
+.entry .when { font-variant-numeric: tabular-nums; font-weight: 600; }
+.entry .what { font-weight: 600; }
+.entry .note { font-size: 14px; color: var(--muted); margin-top: 4px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.entry a { color: var(--accent); overflow-wrap: anywhere; }
+.entry.done .what { color: var(--muted); text-decoration: line-through; }
+.tag {
+  display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px;
+  background: var(--surface-2); color: var(--muted); border: 1px solid transparent; margin-left: 8px;
+}
+.tag.late { color: var(--late); border-color: var(--late); background: transparent; }
+.tag.soon { color: var(--ok); border-color: var(--ok); background: transparent; }
+.tag.plain { margin-left: 0; }
+.x { border: 0; background: none; color: var(--muted); font-size: 15px; line-height: 1; padding: 6px; min-height: 0; border-radius: 8px; }
+.x:hover { color: var(--late); background: var(--surface-2); }
+input[type="checkbox"] { width: 24px; height: 24px; margin: 2px 0 0; accent-color: var(--accent); flex: none; }
+.empty { color: var(--muted); font-size: 15px; text-align: center; padding: 30px 12px; }
+
+/* ---------- gráfica ---------- */
+figure { margin: 0; }
+figcaption { font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+svg.plot { width: 100%; height: 132px; display: block; overflow: visible; }
+svg.plot .area { fill: var(--accent); opacity: .10; }
+svg.plot .line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+svg.plot .grid { stroke: var(--line); stroke-width: 1; }
+svg.plot .end { fill: var(--accent); }
+svg.plot text { fill: var(--muted); font-size: 11px; font-family: var(--sans); font-variant-numeric: tabular-nums; }
+
+/* ---------- pestañas ---------- */
+.tabs {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+  display: flex; background: var(--surface); border-top: 1px solid var(--line);
+  padding-bottom: var(--safe-b);
+}
+.tabs button {
+  flex: 1; border: 0; border-radius: 0; background: none; color: var(--muted);
+  font-size: 11px; font-weight: 600; min-height: 64px; padding: 8px 2px;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+}
+.tabs svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.tabs button[aria-selected="true"] { color: var(--accent); }
+
+/* ---------- aviso y toast ---------- */
+.notice {
+  background: var(--surface); border: 1px solid var(--late); color: var(--ink);
+  border-radius: 13px; padding: 12px 14px; font-size: 14px; margin-bottom: 16px;
+}
+.toast {
+  position: fixed; left: 50%; transform: translateX(-50%);
+  bottom: calc(80px + var(--safe-b)); z-index: 40;
+  display: flex; align-items: center; gap: 12px;
+  background: var(--ink); color: var(--ground);
+  padding: 10px 12px 10px 16px; border-radius: 999px; font-size: 14px;
+  box-shadow: 0 8px 24px rgba(0,0,0,.18);
+}
+.toast button { background: none; border: 0; color: var(--ground); text-decoration: underline; padding: 2px 6px; min-height: 0; font-size: 14px; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <h1>Diario del bebé</h1>
+  <span class="chip" id="chip" data-state="idle" role="status">Cargando</span>
+</header>
+
+<main id="main" aria-live="polite"></main>
+
+<nav class="tabs" id="tabs" role="tablist" aria-label="Secciones"></nav>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="js/shim.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var DOC = 'diario/main';
+  var LISTS = ['tasks', 'feeds', 'growth', 'diapers', 'sleeps', 'health'];
+  var LS_TAB = 'bebe:tab';
+
+  var TABS = [
+    { id: 'tareas',      label: 'Tareas',    icon: 'M8 4h8a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z M9.5 3h5v2.5h-5z M9.5 13l1.8 1.8 3.2-3.6' },
+    { id: 'lactancia',   label: 'Lactancia', icon: 'M12 3.5s5.5 6 5.5 9.7A5.5 5.5 0 0 1 12 19a5.5 5.5 0 0 1-5.5-5.8C6.5 9.5 12 3.5 12 3.5z' },
+    { id: 'crecimiento', label: 'Peso',      icon: 'M4 20h16 M5 15.5l4-4.5 3 2.8 5.5-6.3' },
+    { id: 'panales',     label: 'Pañales',   icon: 'M4.5 6.5h15l-1.4 7.8a6.2 6.2 0 0 1-12.2 0z M9 6.5c0 4 1.4 6 3 6s3-2 3-6' },
+    { id: 'sueno',       label: 'Sueño',     icon: 'M20.2 14.8A8.4 8.4 0 0 1 9.2 3.8a8.4 8.4 0 1 0 11 11z' },
+    { id: 'salud',       label: 'Salud',     icon: 'M12 20.2s-7.2-4.6-7.2-9.4A3.9 3.9 0 0 1 12 8.4a3.9 3.9 0 0 1 7.2 2.4c0 4.8-7.2 9.4-7.2 9.4z' },
+    { id: 'varias',      label: 'Varias',    icon: 'M4.5 19.5h3.6l9.6-9.6a2.1 2.1 0 0 0-3-3l-9.6 9.6z M14.2 6.3l3 3 M4.5 19.5v-3' }
+  ];
+
+  var state = { v: 1, tab: 'tareas', notes: '', tasks: [], feeds: [], growth: [], diapers: [], sleeps: [], health: [] };
+  var open = {};              // <details> abiertos, solo en esta sesión
+  var saveTimer = null;
+  var pending = false;
+  var readOnly = false;
+  var dbh = null;
+
+  /* ---------- utilidades ---------- */
+
+  var $ = function (s) { return document.querySelector(s); };
+  var pad = function (n) { return String(n).padStart(2, '0'); };
+  var uid = function () { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); };
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function dtLocal(d) {
+    d = d || new Date();
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
+  function dLocal(d) { return dtLocal(d).slice(0, 10); }
+
+  function toDate(s) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/.exec(s || '');
+    return m ? new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0)) : null;
+  }
+
+  var fTime = new Intl.DateTimeFormat('es-ES', { hour: '2-digit', minute: '2-digit' });
+  var fDay = new Intl.DateTimeFormat('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+  var fDayY = new Intl.DateTimeFormat('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  var fShort = new Intl.DateTimeFormat('es-ES', { day: '2-digit', month: '2-digit' });
+
+  function dayLabel(key) {
+    var d = toDate(key);
+    if (!d) return '';
+    if (key === dLocal()) return 'Hoy';
+    var y = new Date(); y.setDate(y.getDate() - 1);
+    if (key === dLocal(y)) return 'Ayer';
+    return (d.getFullYear() === new Date().getFullYear() ? fDay : fDayY).format(d);
+  }
+
+  function dur(min) {
+    min = Math.max(0, Math.round(min));
+    var h = Math.floor(min / 60);
+    return h ? h + ' h ' + pad(min % 60) + ' min' : min + ' min';
+  }
+
+  function ago(d) {
+    var min = (Date.now() - d.getTime()) / 60000;
+    if (min < 1) return 'ahora mismo';
+    if (min < 60) return 'hace ' + Math.round(min) + ' min';
+    return 'hace ' + dur(min);
+  }
+
+  function byDay(items, field) {
+    var map = {}, order = [];
+    items.forEach(function (it) {
+      var k = (it[field] || '').slice(0, 10);
+      if (!map[k]) { map[k] = []; order.push(k); }
+      map[k].push(it);
+    });
+    order.sort(function (a, b) { return b.localeCompare(a); });
+    return order.map(function (k) { return [k, map[k]]; });
+  }
+
+  /* ---------- guardado ---------- */
+
+  function chip(stateName, text) {
+    var el = $('#chip');
+    el.dataset.state = stateName;
+    el.textContent = text;
+  }
+
+  function payload() {
+    var o = JSON.parse(JSON.stringify(state));
+    delete o.tab;
+    return o;
+  }
+
+  function touch(delay) {
+    if (readOnly) return;
+    chip('saving', 'Guardando');
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(save, delay || 900);
+  }
+
+  function save() {
+    saveTimer = null;
+    if (!dbh) { readOnly = true; chip('readonly', 'Sin guardar'); render(); return; }
+    if (pending) { saveTimer = setTimeout(save, 700); return; }
+    pending = true;
+    dbh.doc(DOC).set(payload()).then(function () {
+      pending = false;
+      if (!saveTimer) chip('saved', 'Guardado');
+    }, function (err) {
+      pending = false;
+      chip('error', 'No se ha guardado · reintentar');
+    });
+  }
+
+  /* ---------- cambios ---------- */
+
+  function addItem(list, item) {
+    item.id = uid();
+    state[list].push(item);
+    touch(); render();
+  }
+
+  function removeItem(list, id) {
+    var arr = state[list], i = -1;
+    arr.forEach(function (x, n) { if (x.id === id) i = n; });
+    if (i < 0) return;
+    var gone = arr.splice(i, 1)[0];
+    touch(); render();
+    toast('Eliminado', 'Deshacer', function () {
+      state[list].splice(Math.min(i, state[list].length), 0, gone);
+      touch(); render();
+    });
+  }
+
+  var toastTimer;
+  function toast(msg, action, fn) {
+    var el = $('#toast');
+    el.innerHTML = esc(msg) + (action ? ' <button type="button" id="toastAct">' + esc(action) + '</button>' : '');
+    el.hidden = false;
+    if (fn) $('#toastAct').onclick = function () { el.hidden = true; fn(); };
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.hidden = true; }, 5000);
+  }
+
+  /* ---------- piezas de vista ---------- */
+
+  function xBtn(list, id) {
+    return '<button type="button" class="x" data-del="' + list + '" data-id="' + id + '" aria-label="Eliminar">✕</button>';
+  }
+  function none(t) { return '<p class="empty">' + esc(t) + '</p>'; }
+  function det(key, summary, body) {
+    return '<details class="card" data-det="' + key + '"' + (open[key] ? ' open' : '') + '><summary>' + esc(summary) + '</summary>' + body + '</details>';
+  }
+
+  function plot(points, decimals) {
+    if (points.length < 2) return '';
+    var W = 300, H = 116, L = 36, R = 30, T = 12, B = 22;
+    var xs = points.map(function (p) { return p.x.getTime(); });
+    var ys = points.map(function (p) { return p.y; });
+    var x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs);
+    var y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
+    if (y1 === y0) { y0 -= 1; y1 += 1; }
+    var px = function (t) { return L + (x1 === x0 ? 0 : (t - x0) / (x1 - x0) * (W - L - R)); };
+    var py = function (v) { return T + (1 - (v - y0) / (y1 - y0)) * (H - T - B); };
+    var d = points.map(function (p, i) { return (i ? 'L' : 'M') + px(p.x.getTime()).toFixed(1) + ',' + py(p.y).toFixed(1); }).join(' ');
+    var area = d + ' L' + px(x1).toFixed(1) + ',' + (H - B) + ' L' + px(x0).toFixed(1) + ',' + (H - B) + ' Z';
+    var last = points[points.length - 1];
+    var fmt = function (v) { return v.toFixed(decimals).replace('.', ','); };
+    return '<svg class="plot" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Evolución">' +
+      '<line class="grid" x1="' + L + '" y1="' + T + '" x2="' + W + '" y2="' + T + '"/>' +
+      '<line class="grid" x1="' + L + '" y1="' + (H - B) + '" x2="' + W + '" y2="' + (H - B) + '"/>' +
+      '<text x="' + (L - 6) + '" y="' + (T + 4) + '" text-anchor="end">' + fmt(y1) + '</text>' +
+      '<text x="' + (L - 6) + '" y="' + (H - B) + '" text-anchor="end">' + fmt(y0) + '</text>' +
+      '<text x="' + L + '" y="' + (H - 6) + '">' + esc(fShort.format(points[0].x)) + '</text>' +
+      '<text x="' + W + '" y="' + (H - 6) + '" text-anchor="end">' + esc(fShort.format(last.x)) + '</text>' +
+      '<path class="area" d="' + area + '"/><path class="line" d="' + d + '"/>' +
+      '<circle class="end" cx="' + px(last.x.getTime()).toFixed(1) + '" cy="' + py(last.y).toFixed(1) + '" r="3.5"/>' +
+      '</svg>';
+  }
+
+  /* ---------- paneles ---------- */
+
+  var panels = {};
+
+  panels.tareas = function () {
+    var today = dLocal();
+    var items = state.tasks.slice().sort(function (a, b) {
+      if (!!a.done !== !!b.done) return a.done ? 1 : -1;
+      return (a.due || '9999').localeCompare(b.due || '9999');
+    });
+    var pend = items.filter(function (t) { return !t.done; }).length;
+    var list = items.length ? items.map(function (t) {
+      var tag = '';
+      if (t.due) {
+        var late = !t.done && t.due < today;
+        var cls = t.done ? '' : (late ? ' late' : ' soon');
+        var txt = late ? 'Vencida · ' + fShort.format(toDate(t.due)) : (t.due === today ? 'Hoy' : fShort.format(toDate(t.due)));
+        tag = '<span class="tag' + cls + '">' + esc(txt) + '</span>';
+      }
+      var name = t.url
+        ? '<a href="' + esc(t.url) + '" target="_blank" rel="noopener noreferrer">' + esc(t.title) + ' ↗</a>'
+        : esc(t.title);
+      return '<div class="entry' + (t.done ? ' done' : '') + '">' +
+        '<input type="checkbox" data-done="' + t.id + '"' + (t.done ? ' checked' : '') + ' aria-label="Completada">' +
+        '<div class="grow"><div class="what">' + name + tag + '</div>' +
+        (t.desc ? '<div class="note">' + esc(t.desc) + '</div>' : '') + '</div>' +
+        xBtn('tasks', t.id) + '</div>';
+    }).join('') : none('Ninguna gestión pendiente todavía.');
+
+    return '<h2>Tareas burocráticas</h2><p class="sub">' +
+      (pend ? pend + (pend === 1 ? ' gestión pendiente' : ' gestiones pendientes') : 'Todo al día') + '</p>' +
+      '<form class="card stack" id="f-tarea" autocomplete="off">' +
+        '<label>Título<input name="title" required maxlength="120" placeholder="Inscripción en el registro civil"></label>' +
+        '<div class="row"><label>Fecha límite<input type="date" name="due"></label></div>' +
+        '<label>Enlace<input type="url" name="url" placeholder="https://..."></label>' +
+        '<label>Descripción<textarea name="desc" rows="2" maxlength="600" placeholder="Documentos que llevar, oficina, horario"></textarea></label>' +
+        '<button class="primary" type="submit">Añadir tarea</button>' +
+      '</form><div class="list">' + list + '</div>';
+  };
+
+  panels.lactancia = function () {
+    var items = state.feeds.slice().sort(function (a, b) { return (b.at || '').localeCompare(a.at || ''); });
+    var last = items[0];
+    var hoy = items.filter(function (f) { return f.at.slice(0, 10) === dLocal(); }).length;
+    var head = last
+      ? '<div class="summary"><div class="big">' + esc(ago(toDate(last.at))) + '</div>' +
+        '<p>Última toma: ' + esc(last.side) + ', a las ' + esc(fTime.format(toDate(last.at))) + '. ' +
+        hoy + (hoy === 1 ? ' toma hoy.' : ' tomas hoy.') + '</p></div>'
+      : '<div class="summary"><div class="big">Sin tomas</div><p>Registra la primera con los botones de abajo.</p></div>';
+
+    var list = items.length ? byDay(items, 'at').map(function (g) {
+      return '<div class="day"><span>' + esc(dayLabel(g[0])) + '</span><span>' + g[1].length + (g[1].length === 1 ? ' toma' : ' tomas') + '</span></div>' +
+        g[1].map(function (f) {
+          return '<div class="entry"><div class="grow"><span class="when">' + esc(fTime.format(toDate(f.at))) +
+            '</span><span class="tag">' + esc(f.side) + '</span></div>' + xBtn('feeds', f.id) + '</div>';
+        }).join('');
+    }).join('') : '';
+
+    return '<h2>Lactancia</h2><p class="sub">Hora y lado de cada toma</p>' + head +
+      '<div class="quick" style="margin:16px 0">' +
+        '<button type="button" data-feed="izquierdo">Izquierdo<small>ahora</small></button>' +
+        '<button type="button" data-feed="derecho">Derecho<small>ahora</small></button>' +
+      '</div>' +
+      det('toma', 'Añadir una toma con otra hora',
+        '<form class="stack" id="f-toma" autocomplete="off">' +
+          '<label>Hora<input type="datetime-local" name="at" required></label>' +
+          '<label>Lado<select name="side"><option>izquierdo</option><option>derecho</option><option>ambos</option></select></label>' +
+          '<button class="primary" type="submit">Guardar toma</button></form>') +
+      list;
+  };
+
+  panels.crecimiento = function () {
+    var items = state.growth.slice().sort(function (a, b) { return (b.date || '').localeCompare(a.date || ''); });
+    var asc = items.slice().reverse();
+    var w = asc.filter(function (m) { return typeof m.weight === 'number'; }).map(function (m) { return { x: toDate(m.date), y: m.weight }; });
+    var h = asc.filter(function (m) { return typeof m.height === 'number'; }).map(function (m) { return { x: toDate(m.date), y: m.height }; });
+    var charts = '';
+    if (w.length > 1) charts += '<figure class="card" style="margin-bottom:12px"><figcaption>Peso · kg</figcaption>' + plot(w, 3) + '</figure>';
+    if (h.length > 1) charts += '<figure class="card" style="margin-bottom:12px"><figcaption>Talla · cm</figcaption>' + plot(h, 1) + '</figure>';
+
+    var list = items.length ? items.map(function (m, i) {
+      var prev = items[i + 1], tag = '';
+      if (prev && typeof m.weight === 'number' && typeof prev.weight === 'number') {
+        var g = Math.round((m.weight - prev.weight) * 1000);
+        tag = '<span class="tag plain">' + (g >= 0 ? '+' : '−') + Math.abs(g).toLocaleString('es-ES') + ' g</span>';
+      }
+      var vals = [];
+      if (typeof m.weight === 'number') vals.push(m.weight.toLocaleString('es-ES') + ' kg');
+      if (typeof m.height === 'number') vals.push(m.height.toLocaleString('es-ES') + ' cm');
+      return '<div class="entry"><div class="grow"><div class="what">' + esc(vals.join(' · ')) + '</div>' +
+        '<div class="note">' + tag + ' ' + esc(fDayY.format(toDate(m.date))) + '</div></div>' + xBtn('growth', m.id) + '</div>';
+    }).join('') : none('Sin medidas todavía.');
+
+    return '<h2>Peso y talla</h2><p class="sub">Evolución desde el nacimiento</p>' + charts +
+      '<form class="card stack" id="f-medida" autocomplete="off" style="margin-bottom:12px">' +
+        '<label>Fecha<input type="date" name="date" required></label>' +
+        '<div class="row"><label>Peso · kg<input type="number" name="weight" step="0.001" min="0" max="60" inputmode="decimal" placeholder="3,450"></label>' +
+        '<label>Talla · cm<input type="number" name="height" step="0.1" min="0" max="200" inputmode="decimal" placeholder="50,5"></label></div>' +
+        '<button class="primary" type="submit">Guardar medida</button></form>' + list;
+  };
+
+  panels.panales = function () {
+    var items = state.diapers.slice().sort(function (a, b) { return (b.at || '').localeCompare(a.at || ''); });
+    var list = items.length ? byDay(items, 'at').map(function (g) {
+      var pis = g[1].filter(function (d) { return d.kind !== 'caca'; }).length;
+      var caca = g[1].filter(function (d) { return d.kind !== 'pis'; }).length;
+      return '<div class="day"><span>' + esc(dayLabel(g[0])) + '</span><span>' + pis + ' pis · ' + caca + ' caca</span></div>' +
+        g[1].map(function (d) {
+          return '<div class="entry"><div class="grow"><span class="when">' + esc(fTime.format(toDate(d.at))) +
+            '</span><span class="tag">' + esc(d.kind) + '</span>' +
+            (d.notes ? '<div class="note">' + esc(d.notes) + '</div>' : '') + '</div>' + xBtn('diapers', d.id) + '</div>';
+        }).join('');
+    }).join('') : none('Sin cambios registrados.');
+
+    return '<h2>Pañales</h2><p class="sub">Un toque por cambio</p>' +
+      '<div class="quick three" style="margin-bottom:16px">' +
+        '<button type="button" data-diaper="pis">Pis<small>ahora</small></button>' +
+        '<button type="button" data-diaper="caca">Caca<small>ahora</small></button>' +
+        '<button type="button" data-diaper="ambos">Ambos<small>ahora</small></button>' +
+      '</div>' +
+      det('panal', 'Añadir con otra hora o notas',
+        '<form class="stack" id="f-panal" autocomplete="off">' +
+          '<label>Hora<input type="datetime-local" name="at" required></label>' +
+          '<label>Tipo<select name="kind"><option>pis</option><option>caca</option><option>ambos</option></select></label>' +
+          '<label>Notas<input name="notes" maxlength="200" placeholder="Color, irritación..."></label>' +
+          '<button class="primary" type="submit">Guardar</button></form>') + list;
+  };
+
+  panels.sueno = function () {
+    var items = state.sleeps.slice().sort(function (a, b) { return (b.start || '').localeCompare(a.start || ''); });
+    var abierto = null;
+    items.forEach(function (s) { if (!s.end && !abierto) abierto = s; });
+    var head = abierto
+      ? '<div class="summary"><div class="big">' + esc(dur((Date.now() - toDate(abierto.start)) / 60000)) + '</div>' +
+        '<p>Durmiendo desde las ' + esc(fTime.format(toDate(abierto.start))) + '.</p></div>' +
+        '<button class="primary" id="sleepEnd" style="margin:12px 0 16px">Terminar sueño ahora</button>'
+      : '<button class="primary" id="sleepStart" style="margin-bottom:16px;min-height:64px">Iniciar sueño ahora</button>';
+
+    var list = items.length ? byDay(items, 'start').map(function (g) {
+      var total = 0;
+      g[1].forEach(function (s) { if (s.end) total += (toDate(s.end) - toDate(s.start)) / 60000; });
+      return '<div class="day"><span>' + esc(dayLabel(g[0])) + '</span><span>' + esc(dur(total)) + ' en total</span></div>' +
+        g[1].map(function (s) {
+          var end = s.end ? toDate(s.end) : null;
+          return '<div class="entry"><div class="grow"><span class="when">' + esc(fTime.format(toDate(s.start))) + ' – ' +
+            (end ? esc(fTime.format(end)) : '…') + '</span><span class="tag">' +
+            (end ? esc(dur((end - toDate(s.start)) / 60000)) : 'en curso') + '</span></div>' + xBtn('sleeps', s.id) + '</div>';
+        }).join('');
+    }).join('') : none('Sin sueños registrados.');
+
+    return '<h2>Sueño</h2><p class="sub">Siestas y noches</p>' + head +
+      det('sueno', 'Añadir un sueño manualmente',
+        '<form class="stack" id="f-sueno" autocomplete="off">' +
+          '<label>Inicio<input type="datetime-local" name="start" required></label>' +
+          '<label>Fin<input type="datetime-local" name="end"></label>' +
+          '<button class="primary" type="submit">Guardar sueño</button></form>') + list;
+  };
+
+  panels.salud = function () {
+    var now = dtLocal();
+    var next = state.health.filter(function (h) { return (h.at || '') >= now; }).sort(function (a, b) { return a.at.localeCompare(b.at); });
+    var past = state.health.filter(function (h) { return (h.at || '') < now; }).sort(function (a, b) { return b.at.localeCompare(a.at); });
+    var row = function (h) {
+      return '<div class="entry"><div class="grow"><div class="what">' + esc(h.kind) + '</div>' +
+        '<div class="note">' + esc(dayLabel(h.at.slice(0, 10))) + ', ' + esc(fTime.format(toDate(h.at))) + '</div>' +
+        (h.notes ? '<div class="note">' + esc(h.notes) + '</div>' : '') + '</div>' + xBtn('health', h.id) + '</div>';
+    };
+    var list = (next.length ? '<div class="day"><span>Próximas</span></div>' + next.map(row).join('') : '') +
+      (past.length ? '<div class="day"><span>Pasadas</span></div>' + past.map(row).join('') : '');
+
+    return '<h2>Citas y vacunas</h2><p class="sub">' +
+      (next.length ? 'La próxima: ' + esc(dayLabel(next[0].at.slice(0, 10))) + ', ' + esc(fTime.format(toDate(next[0].at))) : 'Nada en el calendario') + '</p>' +
+      '<form class="card stack" id="f-salud" autocomplete="off" style="margin-bottom:12px">' +
+        '<label>Fecha y hora<input type="datetime-local" name="at" required></label>' +
+        '<label>Tipo<select name="kind"><option>Cita médica</option><option>Vacuna</option><option>Revisión</option><option>Otro</option></select></label>' +
+        '<label>Notas<textarea name="notes" rows="2" maxlength="600" placeholder="Centro, pediatra, vacuna administrada"></textarea></label>' +
+        '<button class="primary" type="submit">Guardar</button></form>' +
+      (list || none('Sin citas ni vacunas registradas.'));
+  };
+
+  panels.varias = function () {
+    return '<h2>Tareas varias</h2><p class="sub">Bloc de notas · se guarda solo</p>' +
+      '<div class="card"><label for="notas">Notas sueltas</label>' +
+      '<textarea id="notas" rows="16" placeholder="Lo que no cabe en las otras pestañas: la marca de crema que va bien, ' +
+      'lo que hay que preguntar en la próxima revisión, la lista de la compra...">' + esc(state.notes) + '</textarea></div>';
+  };
+
+  /* ---------- render ---------- */
+
+  function render() {
+    var tab = state.tab;
+    var warn = readOnly
+      ? '<div class="notice"><strong>Sin guardar.</strong> El navegador no permite guardar datos de este sitio; lo que anotes se perderá al recargar.</div>'
+      : '';
+    $('#main').innerHTML = warn + panels[tab]();
+
+    Array.prototype.forEach.call($('#main').querySelectorAll('input[type="datetime-local"]'), function (i) { if (!i.value) i.value = dtLocal(); });
+    Array.prototype.forEach.call($('#main').querySelectorAll('input[type="date"][name="date"]'), function (i) { if (!i.value) i.value = dLocal(); });
+
+    Array.prototype.forEach.call($('#tabs').children, function (b) {
+      b.setAttribute('aria-selected', String(b.dataset.tab === tab));
+    });
+  }
+
+  function buildTabs() {
+    $('#tabs').innerHTML = TABS.map(function (t) {
+      return '<button type="button" role="tab" data-tab="' + t.id + '" aria-selected="false">' +
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + t.icon + '"/></svg>' + esc(t.label) + '</button>';
+    }).join('');
+  }
+
+  /* ---------- eventos ---------- */
+
+  document.addEventListener('submit', function (e) {
+    var f = e.target;
+    e.preventDefault();
+    var el = f.elements;
+    if (f.id === 'f-tarea') {
+      addItem('tasks', {
+        title: el.title.value.trim(), due: el.due.value || '',
+        url: /^https?:\/\//i.test(el.url.value.trim()) ? el.url.value.trim() : '',
+        desc: el.desc.value.trim(), done: false
+      });
+      toast('Tarea añadida');
+    } else if (f.id === 'f-toma') {
+      open.toma = true;
+      addItem('feeds', { at: el.at.value, side: el.side.value });
+      toast('Toma guardada');
+    } else if (f.id === 'f-medida') {
+      var w = el.weight.value === '' ? null : parseFloat(el.weight.value);
+      var h = el.height.value === '' ? null : parseFloat(el.height.value);
+      if (w === null && h === null) { toast('Escribe el peso, la talla o ambos'); return; }
+      addItem('growth', { date: el.date.value, weight: w, height: h });
+      toast('Medida guardada');
+    } else if (f.id === 'f-panal') {
+      open.panal = true;
+      addItem('diapers', { at: el.at.value, kind: el.kind.value, notes: el.notes.value.trim() });
+      toast('Pañal registrado');
+    } else if (f.id === 'f-sueno') {
+      if (el.end.value && el.end.value < el.start.value) { toast('El fin no puede ser anterior al inicio'); return; }
+      open.sueno = true;
+      addItem('sleeps', { start: el.start.value, end: el.end.value || null });
+      toast('Sueño guardado');
+    } else if (f.id === 'f-salud') {
+      addItem('health', { at: el.at.value, kind: el.kind.value, notes: el.notes.value.trim() });
+      toast('Guardado');
+    }
+  });
+
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.tab) { state.tab = b.dataset.tab; lsSet(LS_TAB, state.tab); render(); window.scrollTo(0, 0); }
+    else if (b.dataset.feed) { addItem('feeds', { at: dtLocal(), side: b.dataset.feed }); toast('Toma ' + b.dataset.feed); }
+    else if (b.dataset.diaper) { addItem('diapers', { at: dtLocal(), kind: b.dataset.diaper, notes: '' }); toast('Pañal registrado'); }
+    else if (b.dataset.del) { removeItem(b.dataset.del, b.dataset.id); }
+    else if (b.id === 'sleepStart') { addItem('sleeps', { start: dtLocal(), end: null }); toast('Sueño iniciado'); }
+    else if (b.id === 'sleepEnd') {
+      var abierto = null;
+      state.sleeps.slice().sort(function (x, y) { return (y.start || '').localeCompare(x.start || ''); })
+        .forEach(function (s) { if (!s.end && !abierto) abierto = s; });
+      if (abierto) { abierto.end = dtLocal(); touch(); render(); toast('Sueño terminado'); }
+    }
+    else if (b.id === 'chip' && $('#chip').dataset.state === 'error') { chip('saving', 'Guardando'); save(); }
+  });
+
+  document.addEventListener('change', function (e) {
+    var id = e.target.dataset && e.target.dataset.done;
+    if (!id) return;
+    state.tasks.forEach(function (t) { if (t.id === id) t.done = e.target.checked; });
+    touch(); render();
+  });
+
+  document.addEventListener('input', function (e) {
+    if (e.target.id !== 'notas') return;
+    state.notes = e.target.value;
+    touch(2500);
+  });
+
+  document.addEventListener('toggle', function (e) {
+    if (e.target.dataset && e.target.dataset.det) open[e.target.dataset.det] = e.target.open;
+  }, true);
+
+  setInterval(function () { if (state.tab === 'sueno' || state.tab === 'lactancia') render(); }, 60000);
+
+  /* ---------- arranque ---------- */
+
+  function adopt(data) {
+    if (!data || typeof data !== 'object') return false;
+    LISTS.forEach(function (k) { if (Array.isArray(data[k])) state[k] = data[k]; });
+    if (typeof data.notes === 'string') state.notes = data.notes;
+    return true;
+  }
+
+  function editing() {
+    var a = document.activeElement;
+    return !!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && $('#main').contains(a);
+  }
+
+  var remembered = lsGet(LS_TAB);
+  if (remembered && panels[remembered]) state.tab = remembered;
+  buildTabs();
+  chip('idle', 'Cargando');
+  render();
+
+  window.claude.use('db').then(function (db) {
+    dbh = db;
+    chip('saved', 'Guardado');
+    db.doc(DOC).onSnapshot(function (snap) {
+      if (!snap.exists || saveTimer || pending || editing()) return;
+      var before = JSON.stringify(payload());
+      adopt(snap.data());
+      if (JSON.stringify(payload()) !== before) render();
+    });
+  }, function () { readOnly = true; chip('readonly', 'Sin guardar'); render(); });
+})();
+</script>
+
+</body></html>
