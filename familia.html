@@ -296,6 +296,10 @@ select.paciente[data-i="t"] { background: var(--accent-soft); color: var(--accen
 fieldset:disabled .asa { visibility: hidden; }
 .tel .asa { grid-area: asa; align-self: center; }
 
+
+.tab { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.tab.arrastrando { outline: 2px dashed var(--accent); outline-offset: -3px; background: var(--surface); border-radius: 8px 8px 0 0; }
+
 </style>
 </head>
 <body>
@@ -744,6 +748,13 @@ fieldset:disabled .asa { visibility: hidden; }
     pintarCitas();
   });
 
+  /* ---------- Orden de las pestañas (se guarda con las notas) ---------- */
+  function ordenarPestanas() {
+    const barra = document.querySelector(".tabs"), d = state.notas.get("pestanas");
+    if (!barra || !d || !Array.isArray(d.orden)) return;
+    d.orden.forEach((t) => { const b = $("#tab-" + t); if (b && b.parentNode === barra) barra.appendChild(b); });
+  }
+
   /* ---------- Notas ---------- */
   const areas = { compra: $("#notas-compra"), general: $("#notas-general") };
   for (const [id, el] of Object.entries(areas)) {
@@ -754,6 +765,7 @@ fieldset:disabled .asa { visibility: hidden; }
   personasEl.addEventListener("input", () => editar("notas", "personas", { texto: personasEl.value }, 700));
   personasEl.addEventListener("change", () => { guardar("notas", "personas"); aplicarPersonas(); pintarCitas(); pintarAgenda(); });
   function pintarNotas() {
+    ordenarPestanas();
     for (const [id, el] of Object.entries(areas)) fijar(el, state.notas.get(id)?.texto || "");
     fijar(personasEl, state.notas.get("personas")?.texto || "");
   }
@@ -957,6 +969,10 @@ fieldset:disabled .asa { visibility: hidden; }
 
   /* ---------- Pestañas ---------- */
   const TABS = ["compra", "galenos", "agenda", "menu", "telefonos", "notas"];
+  const barraTabs = document.querySelector(".tabs");
+  MarasmoArrastrar(barraTabs, { item: ".tab", mantener: 350, horizontal: true, alMover: () => {
+    editar("notas", "pestanas", { orden: [...barraTabs.querySelectorAll(".tab")].map((b) => b.dataset.tab) });
+  } });
   function abrir(tab, foco) {
     if (!TABS.includes(tab)) tab = "compra";
     for (const t of TABS) {
@@ -974,8 +990,9 @@ fieldset:disabled .asa { visibility: hidden; }
   });
   document.querySelector(".tabs").addEventListener("keydown", (e) => {
     if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
-    const i = TABS.findIndex((t) => $("#tab-" + t).getAttribute("aria-selected") === "true");
-    abrir(TABS[(i + (e.key === "ArrowRight" ? 1 : TABS.length - 1)) % TABS.length], true);
+    const orden = [...barraTabs.querySelectorAll(".tab")].map((b) => b.dataset.tab);
+    const i = orden.findIndex((t) => $("#tab-" + t).getAttribute("aria-selected") === "true");
+    abrir(orden[(i + (e.key === "ArrowRight" ? 1 : orden.length - 1)) % orden.length], true);
   });
   window.addEventListener("hashchange", () => abrir(location.hash.slice(1)));
   abrir(TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : lsGet("casa-en-orden:tab") || "compra");

@@ -36,8 +36,9 @@ var MarasmoArrastrar = (function () {
       }
       if (!otro) {
         var pri = lista[0].getBoundingClientRect(), ult = lista[lista.length - 1].getBoundingClientRect();
-        if (y < pri.top && lista[0] !== a.el) otro = lista[0];
-        else if (y > ult.bottom && lista[lista.length - 1] !== a.el) otro = lista[lista.length - 1];
+        var antes = op.horizontal ? x < pri.left : y < pri.top, despues = op.horizontal ? x > ult.right : y > ult.bottom;
+        if (antes && lista[0] !== a.el) otro = lista[0];
+        else if (despues && lista[lista.length - 1] !== a.el) otro = lista[lista.length - 1];
       }
       if (!otro) return;
       var suyo = lista.indexOf(otro);
@@ -47,6 +48,14 @@ var MarasmoArrastrar = (function () {
     function bucle() {
       if (!activo) return;
       var m = 70, h = window.innerHeight, v = 0;
+      if (op.horizontal) {
+        var r = cont.getBoundingClientRect(), mh = 40;
+        if (activo.x < r.left + mh) v = -Math.ceil((r.left + mh - activo.x) / 4);
+        else if (activo.x > r.right - mh) v = Math.ceil((activo.x - (r.right - mh)) / 4);
+        if (v && cont.scrollWidth > cont.clientWidth) { cont.scrollLeft += v; mover(activo.x, activo.y); }
+        activo.raf = requestAnimationFrame(bucle);
+        return;
+      }
       if (activo.y < m) v = -Math.ceil((m - activo.y) / 5);
       else if (activo.y > h - m) v = Math.ceil((activo.y - (h - m)) / 5);
       if (v) { window.scrollBy(0, v); mover(activo.x, activo.y); }
@@ -60,7 +69,9 @@ var MarasmoArrastrar = (function () {
       window.removeEventListener('pointermove', alMoverPuntero, true);
       window.removeEventListener('pointerup', alSoltar, true);
       window.removeEventListener('pointercancel', alCancelar, true);
+      window.removeEventListener('touchmove', sinScroll, { capture: true });
       a.el.classList.remove('arrastrando');
+      if (op.mantener) { tapar = true; setTimeout(function () { tapar = false; }, 400); }
       cont.classList.remove('ordenando');
       if (!a.el.isConnected) return;
       // Si el navegador corta el gesto, se queda donde lo dejó el dedo: es lo que se ve en pantalla.
@@ -76,23 +87,65 @@ var MarasmoArrastrar = (function () {
     function alSoltar(e) { fin(e, false); }
     function alCancelar(e) { fin(e, true); }
 
-    cont.addEventListener('pointerdown', function (e) {
-      if (activo || (e.pointerType === 'mouse' && e.button !== 0)) return;
-      var h = e.target.closest ? e.target.closest(op.asa) : null;
-      if (!h || !cont.contains(h)) return;
-      var el = h.closest(op.item);
-      if (!el || el.parentNode !== cont) return;
-      e.preventDefault();
+    function empezar(el, e) {
       activo = { el: el, id: e.pointerId, desde: items().indexOf(el), x: e.clientX, y: e.clientY, raf: 0 };
       el.classList.add('arrastrando');
       cont.classList.add('ordenando');
       window.addEventListener('pointermove', alMoverPuntero, true);
       window.addEventListener('pointerup', alSoltar, true);
       window.addEventListener('pointercancel', alCancelar, true);
+      window.addEventListener('touchmove', sinScroll, { capture: true, passive: false });
       activo.raf = requestAnimationFrame(bucle);
+    }
+    function sinScroll(e) { if (activo) e.preventDefault(); }
+
+    // Modo "mantener": todo el elemento es el asa. Con ratón arranca al moverlo unos píxeles;
+    // con el dedo, al mantenerlo pulsado (así no se confunde con desplazar la barra).
+    var espera = null, tapar = false;
+    function soltarEspera() {
+      if (!espera) return;
+      clearTimeout(espera.reloj);
+      window.removeEventListener('pointermove', moverEspera, true);
+      window.removeEventListener('pointerup', soltarEspera, true);
+      window.removeEventListener('pointercancel', soltarEspera, true);
+      espera = null;
+    }
+    function moverEspera(e) {
+      if (!espera || e.pointerId !== espera.e.pointerId) return;
+      var dx = e.clientX - espera.x, dy = e.clientY - espera.y, d = Math.sqrt(dx * dx + dy * dy);
+      if (espera.raton && d > 6) { var el = espera.el; soltarEspera(); empezar(el, e); mover(e.clientX, e.clientY); }
+      else if (!espera.raton && d > 10) soltarEspera();
+    }
+
+    cont.addEventListener('pointerdown', function (e) {
+      if (activo || espera || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      if (op.mantener) {
+        var it = e.target.closest ? e.target.closest(op.item) : null;
+        if (!it || it.parentNode !== cont) return;
+        espera = { el: it, e: e, x: e.clientX, y: e.clientY, raton: e.pointerType === 'mouse' };
+        window.addEventListener('pointermove', moverEspera, true);
+        window.addEventListener('pointerup', soltarEspera, true);
+        window.addEventListener('pointercancel', soltarEspera, true);
+        if (!espera.raton) espera.reloj = setTimeout(function () {
+          var el = espera.el, ev = espera.e; soltarEspera();
+          try { if (navigator.vibrate) navigator.vibrate(12); } catch (x) {}
+          empezar(el, ev);
+        }, op.mantener);
+        return;
+      }
+      var h = e.target.closest ? e.target.closest(op.asa) : null;
+      if (!h || !cont.contains(h)) return;
+      var el = h.closest(op.item);
+      if (!el || el.parentNode !== cont) return;
+      e.preventDefault();
+      empezar(el, e);
     });
-    // Sin menú contextual ni selección al mantener pulsada el asa en el móvil.
-    cont.addEventListener('contextmenu', function (e) { if (e.target.closest && e.target.closest(op.asa)) e.preventDefault(); });
+    // Tras arrastrar una pestaña no se cuenta como pulsación.
+    cont.addEventListener('click', function (e) { if (tapar) { e.preventDefault(); e.stopPropagation(); tapar = false; } }, true);
+    // Sin menú contextual ni selección al mantener pulsado en el móvil.
+    cont.addEventListener('contextmenu', function (e) {
+      if (e.target.closest && (op.mantener ? e.target.closest(op.item) : e.target.closest(op.asa))) e.preventDefault();
+    });
   }
 
   function mueve(lista, desde, hasta) {
