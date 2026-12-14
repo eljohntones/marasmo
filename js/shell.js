@@ -1,11 +1,12 @@
 /* Marasmo · shell: barra de bloques, ajustes, copia de seguridad y estado de sincronización. */
 (function () {
   'use strict';
-  var VERSION = '1.1.0';
+  var VERSION = '1.2.0';
   var MODS = [
     { id: 'trabajo', label: 'Trabajo', src: 'trabajo.html', icon: 'M3 8h18v11H3z M8 8V5h8v3 M3 13h18' },
     { id: 'familia', label: 'Familia', src: 'familia.html', icon: 'M4 11l8-7 8 7v9H4z M10 20v-6h4v6' },
-    { id: 'bebe',    label: 'Bebé',    src: 'bebe.html',    icon: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M8.5 14a4 4 0 0 0 7 0 M9 9.5h.01 M15 9.5h.01' }
+    { id: 'bebe',    label: 'Bebé',    src: 'bebe.html',    icon: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M8.5 14a4 4 0 0 0 7 0 M9 9.5h.01 M15 9.5h.01' },
+    { id: 'magia',   label: 'Magia',   src: 'magia.html',   icon: 'M4 20L15 9 M13 7l4 4 M18 3v3 M21 6h-3 M20.5 3.5l-2 2' }
   ];
   var LS_MOD = 'marasmo:module';
   var $ = function (s) { return document.querySelector(s); };
@@ -18,7 +19,7 @@
   var current = null;
   function build() {
     $('#mods').innerHTML = MODS.map(function (m) {
-      return '<button type="button" role="tab" data-m="' + m.id + '" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + m.icon + '"/></svg>' + esc(m.label) + '</button>';
+      return '<button type="button" role="tab" data-m="' + m.id + '" aria-selected="false" title="Doble clic para cambiar el nombre; arrastra (en el móvil, mantén pulsada) para moverla"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + m.icon + '"/></svg><span class="nombre">' + esc(m.label) + '</span></button>';
     }).join('');
     $('#views').innerHTML = MODS.map(function (m) { return '<div class="view" data-m="' + m.id + '" hidden></div>'; }).join('');
   }
@@ -42,6 +43,53 @@
   $('#mods').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (b) show(b.dataset.m);
   });
+
+  /* ---------- orden y nombres de los bloques (se guardan y sincronizan como un dato más) ---------- */
+  var prefs = { orden: [], nombres: {} }, docPrefs = null, PREFS = 'marasmo/pestanas';
+  function labelDe(id) { var m = MODS.filter(function (x) { return x.id === id; })[0]; return prefs.nombres[id] || (m ? m.label : id); }
+  function aplicarPrefs() {
+    var nav = $('#mods');
+    (prefs.orden || []).forEach(function (id) { var b = nav.querySelector('[data-m="' + id + '"]'); if (b) nav.appendChild(b); });
+    MODS.forEach(function (m) {
+      var b = nav.querySelector('[data-m="' + m.id + '"]'); if (b) b.querySelector('.nombre').textContent = labelDe(m.id);
+      var f = $('.view[data-m="' + m.id + '"] iframe'); if (f) f.title = labelDe(m.id);
+    });
+  }
+  function guardarPrefs() {
+    if (!docPrefs) return;
+    docPrefs.set({ orden: prefs.orden, nombres: prefs.nombres }).then(function () {
+      // El shell escribe en su propia ventana: avisa a la sincronización como si viniera de un bloque.
+      try { window.dispatchEvent(new StorageEvent('storage', { key: 'm:' + PREFS })); } catch (e) {}
+    });
+  }
+  function iniciarPrefs() {
+    var nav = $('#mods');
+    MarasmoArrastrar(nav, { item: 'button[role="tab"]', mantener: 350, horizontal: true, alMover: function () {
+      prefs.orden = Array.prototype.map.call(nav.querySelectorAll('button[role="tab"]'), function (b) { return b.dataset.m; });
+      guardarPrefs();
+    } });
+    MarasmoRenombrar(nav, {
+      item: 'button[role="tab"]',
+      id: function (b) { return b.dataset.m; },
+      nombre: function (b) { return b.querySelector('.nombre').textContent; },
+      activa: function () { return nav.querySelector('[data-m="' + current + '"]'); },
+      alCambiar: function (id, v) {
+        var n = {}; Object.keys(prefs.nombres).forEach(function (k) { n[k] = prefs.nombres[k]; });
+        if (v) n[id] = v.slice(0, 40); else delete n[id];
+        prefs.nombres = n; guardarPrefs(); aplicarPrefs();
+      }
+    });
+    window.claude.use('db').then(function (db) {
+      if (!db) return;
+      docPrefs = db.doc(PREFS);
+      docPrefs.onSnapshot(function (s) {
+        if (!s.exists) return;
+        var d = s.data() || {};
+        prefs = { orden: Array.isArray(d.orden) ? d.orden : [], nombres: d.nombres && typeof d.nombres === 'object' ? d.nombres : {} };
+        aplicarPrefs();
+      });
+    });
+  }
 
   /* ---------- ajustes ---------- */
   var dlg = $('#dlg'), flash = { text: '', cls: '' };
@@ -158,6 +206,7 @@
 
   /* ---------- arranque ---------- */
   build();
+  iniciarPrefs();
   var h = (location.hash || '').slice(1);
   show(MODS.some(function (m) { return m.id === h; }) ? h : lsGet(LS_MOD));
   window.addEventListener('hashchange', function () { var x = location.hash.slice(1); if (x !== current && MODS.some(function (m) { return m.id === x; })) show(x); });
