@@ -133,7 +133,7 @@ fieldset:disabled .btn, fieldset:disabled .add { display: none; }
 .hoja { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
 .lista { list-style: none; margin: 0; padding: 4px 0; }
 .item {
-  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px;
+  display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 12px;
   padding: 4px 8px 4px 14px; border-bottom: 1px solid var(--line);
 }
 .item:last-child { border-bottom: 0; }
@@ -273,11 +273,11 @@ select.paciente[data-i="t"] { background: var(--accent-soft); color: var(--accen
 .tel {
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
   padding: 12px 14px; display: grid; gap: 8px;
-  grid-template-columns: 1fr auto;
-  grid-template-areas: "nombre borrar" "num copiar" "nota nota";
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas: "asa nombre borrar" "asa num copiar" "asa nota nota";
 }
 @media (min-width: 600px) {
-  .tel { grid-template-columns: 1fr 11rem auto auto; grid-template-areas: "nombre num copiar borrar" "nota nota nota nota"; }
+  .tel { grid-template-columns: auto 1fr 11rem auto auto; grid-template-areas: "asa nombre num copiar borrar" "asa nota nota nota nota"; }
 }
 .tel .tel-nombre { grid-area: nombre; font-weight: 600; }
 .tel .tel-num { grid-area: num; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
@@ -286,6 +286,16 @@ select.paciente[data-i="t"] { background: var(--accent-soft); color: var(--accen
 .tel .borrar { grid-area: borrar; justify-self: end; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* Arrastrar para ordenar */
+.asa { appearance: none; border: 0; background: none; color: var(--muted); width: 34px; height: 34px; border-radius: 8px;
+  display: inline-grid; place-items: center; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; opacity: .7; }
+.asa:hover, .asa:focus-visible { opacity: 1; background: var(--bg); color: var(--ink); }
+.arrastrando { position: relative; z-index: 2; background: var(--surface); outline: 2px dashed var(--accent); outline-offset: -2px; opacity: .95; }
+.ordenando, .ordenando * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
+fieldset:disabled .asa { visibility: hidden; }
+.tel .asa { grid-area: asa; align-self: center; }
+
 </style>
 </head>
 <body>
@@ -404,6 +414,7 @@ select.paciente[data-i="t"] { background: var(--accent-soft); color: var(--accen
 </main>
 
 <script src="js/shim.js"></script>
+<script src="js/arrastrar.js"></script>
 <script>
 (() => {
   const $ = (s) => document.querySelector(s);
@@ -551,6 +562,7 @@ select.paciente[data-i="t"] { background: var(--accent-soft); color: var(--accen
     li.className = "item";
     li.innerHTML = '<input type="checkbox" class="tick"><input type="text" class="campo" placeholder="Artículo" autocomplete="off"><button type="button" class="quitar" aria-label="Quitar artículo">×</button>';
     const [chk, txt, x] = li.children;
+    li.appendChild(MarasmoArrastrar.asa("Arrastrar artículo"));
     chk.id = "chk-" + it.id; txt.id = "txt-" + it.id;
     chk.addEventListener("change", () => editar("compra", it.id, { hecho: chk.checked }));
     txt.addEventListener("input", () => editar("compra", it.id, { texto: txt.value }, 600));
@@ -599,6 +611,11 @@ select.paciente[data-i="t"] { background: var(--accent-soft); color: var(--accen
     pintar("compra"); pintar("notas");
   }
   $("#btn-anadir").addEventListener("click", anadirArticulo);
+  MarasmoArrastrar(listaCompra, { item: ".item", asa: ".asa", alMover: (d, h) => {
+    const items = MarasmoArrastrar.mueve(itemsCompra(), d, h);
+    items.forEach((it, i) => { if (it.orden !== i + 1) editar("compra", it.id, { orden: i + 1 }); });
+    pintarCompra();
+  } });
 
   const nuevaWrap = $("#nueva-wrap");
   function botonNueva() {
@@ -799,6 +816,7 @@ select.paciente[data-i="t"] { background: var(--accent-soft); color: var(--accen
       <button type="button" class="btn copiar">Copiar</button>
       <button type="button" class="borrar">Borrar</button>
       <input type="text" class="tel-nota" placeholder="Nota: horario, dirección, extensión…" aria-label="Nota" autocomplete="off">`;
+    li.appendChild(MarasmoArrastrar.asa("Arrastrar teléfono"));
     for (const [cls, campo] of CAMPOS_TEL) {
       const el = li.querySelector("." + cls);
       el.id = cls + "-" + it.id;
@@ -818,8 +836,15 @@ select.paciente[data-i="t"] { background: var(--accent-soft); color: var(--accen
   function actFilaTel(li, it) {
     for (const [cls, campo] of CAMPOS_TEL) fijar(li.querySelector("." + cls), it[campo] || "");
   }
+  const posTel = (t) => t.orden != null ? t.orden : t.creada || 0;
+  const itemsTel = () => [...state.telefonos.values()].sort((a, b) => posTel(a) - posTel(b) || a.id.localeCompare(b.id));
+  MarasmoArrastrar(listaTel, { item: ".tel", asa: ".asa", alMover: (d, h) => {
+    const items = MarasmoArrastrar.mueve(itemsTel(), d, h);
+    items.forEach((it, i) => { if (it.orden !== i + 1) editar("telefonos", it.id, { orden: i + 1 }); });
+    pintarTel();
+  } });
   function pintarTel() {
-    const items = [...state.telefonos.values()].sort((a, b) => (a.creada || 0) - (b.creada || 0) || a.id.localeCompare(b.id));
+    const items = itemsTel();
     sincronizar(listaTel, items, nodosTel, filaTel, actFilaTel);
     $("#tel-vacia").hidden = !loaded.telefonos || items.length > 0;
     $("#tel-resumen").textContent = !loaded.telefonos ? "Cargando los teléfonos…"

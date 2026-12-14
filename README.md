@@ -4,7 +4,7 @@ Tres apps personales en una sola web que funciona en el móvil y en el ordenador
 
 | Bloque | Archivo | Qué es |
 |---|---|---|
-| Trabajo | `trabajo.html` | Curródromo (jornada, tareas rápidas, avisos del mes) y Autónomo Paradise (encargos, entrega, factura, cobro) |
+| Trabajo | `trabajo.html` | Curródromo (jornada, tareas rápidas, avisos del mes), Autónomo Paradise (encargos, entrega, factura, cobro) y Textos (procesador sencillo con descarga en Word, PDF, Markdown, HTML y texto) |
 | Familia | `familia.html` | El familiómetro: compra, citas médicas, agenda, menú semanal, teléfonos y notas |
 | Bebé | `bebe.html` | Diario del bebé: tareas, lactancia, peso y talla, pañales, sueño, salud |
 
@@ -16,6 +16,7 @@ GitHub Pages gratis exige repositorio público. **Nada personal puede entrar en 
 
 - **Local primero.** Todo se guarda en `localStorage` del navegador (`js/shim.js`). Funciona sin conexión.
 - **Instalable.** `manifest.webmanifest` + `sw.js`. En el móvil: menú del navegador → «Añadir a pantalla de inicio».
+- **Ordenar arrastrando.** Las listas tienen un asa (⠿) para mover filas con el ratón o con el dedo (`js/arrastrar.js`).
 - **Copia de seguridad.** ⚙ → «Descargar copia» / «Importar copia» (un `.json`).
 - **Sincronización opcional.** ⚙ → pega la configuración de tu proyecto de Firebase y entra con correo y contraseña. Los datos van a `users/<tu uid>/docs/…` y las reglas (`firestore.rules`) impiden que nadie más los lea. La configuración se guarda solo en tu navegador, nunca en el repo.
 - **Nombres de la familia.** En Familia → Notas → «Quién sale en citas y agenda». Se guardan con tus datos, no en el código.
