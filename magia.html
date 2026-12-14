@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Magia</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+/* Magia: el tapete de ensayo. Pestañas arriba, la lista de trucos como fichas en fila,
+   con el título grande, el enlace al lado, la categoría y la casilla dorada de "Estudiado". */
+:root {
+  --bg: #f6f1ef; --surface: #ffffff; --ink: #231518; --muted: #6d5a5e; --line: #e3d6d8;
+  --accent: #a3243b; --accent-ink: #ffffff; --soft: #f6e3e6; --oro: #b8862a; --oro-ink: #ffffff; --danger: #b3261e;
+  --font-display: "Bricolage Grotesque", "Avenir Next", "Helvetica Neue", sans-serif;
+  --font-body: "Figtree", -apple-system, "Segoe UI", Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #160f12; --surface: #21171b; --ink: #f1e7e9; --muted: #b39ca1; --line: #3a2a2e;
+    --accent: #e0627a; --accent-ink: #2a0a11; --soft: #3a1d24; --oro: #e2b65a; --oro-ink: #2a1d05; --danger: #ff8a80;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #160f12; --surface: #21171b; --ink: #f1e7e9; --muted: #b39ca1; --line: #3a2a2e;
+  --accent: #e0627a; --accent-ink: #2a0a11; --soft: #3a1d24; --oro: #e2b65a; --oro-ink: #2a1d05; --danger: #ff8a80;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 var(--font-body); padding: 24px 16px 56px; }
+[hidden] { display: none !important; }
+.wrap { max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 20px; }
+h1 { font: 800 clamp(2rem, 6vw, 3rem)/1 var(--font-display); letter-spacing: -0.02em; margin: 0; }
+h1 span { color: var(--accent); }
+.status { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 0.9rem; }
+.status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.status[data-state="ok"]::before { background: #2f9e6a; }
+.status[data-state="saving"]::before { background: var(--oro); }
+.status[data-state="error"]::before { background: var(--danger); }
+.banner { background: var(--surface); border: 1px solid var(--oro); border-radius: 8px; padding: 10px 14px; font-size: 0.92rem; }
+
+.tabs { display: flex; gap: 4px; border-bottom: 2px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+.tabs button { flex: none; white-space: nowrap; font: 500 1.05rem var(--font-display); color: var(--muted); background: none; border: 0;
+  border-bottom: 3px solid transparent; margin-bottom: -2px; padding: 10px 18px; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.tabs button:hover { color: var(--ink); }
+.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); font-weight: 800; }
+.tabs button.arrastrando { outline: 2px dashed var(--accent); outline-offset: -2px; background: var(--surface); border-radius: 6px 6px 0 0; }
+.pestana-edit { flex: none; align-self: center; min-width: 7ch; margin: 2px 4px; padding: 6px 10px; font: 700 1rem var(--font-display); color: var(--ink); background: var(--surface); border: 2px solid var(--accent); border-radius: 6px; }
+.pestana-edit:focus { outline: none; }
+
+.cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.resumen { color: var(--muted); font-size: 0.95rem; }
+.resumen b { color: var(--ink); font: 800 1.25rem var(--font-display); }
+.filtro { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 0.9rem; }
+select, input[type="text"], input[type="url"] {
+  font: inherit; color: var(--ink); background: var(--bg); border: 1px solid transparent; border-radius: 6px; padding: 8px 10px; width: 100%; min-width: 0; min-height: 40px;
+}
+select { cursor: pointer; }
+select:hover, input:hover { border-color: var(--line); }
+input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.filtro select { width: auto; background: var(--surface); border-color: var(--line); }
+
+.lista { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 4px 12px; }
+.cabeza, .truco { display: grid; gap: 8px; align-items: center;
+  grid-template-columns: 30px minmax(0, 2fr) minmax(0, 1.6fr) 11.5rem 7.4rem 2rem;
+  grid-template-areas: "asa titulo enlace cat est borrar"; }
+.cabeza { padding: 10px 0 6px; color: var(--muted); font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; }
+.cabeza span:nth-child(2) { grid-area: titulo; } .cabeza span:nth-child(3) { grid-area: enlace; } .cabeza span:nth-child(4) { grid-area: cat; } .cabeza span:nth-child(5) { grid-area: est; }
+.truco { padding: 7px 0; border-top: 1px dashed var(--line); }
+.t-asa { grid-area: asa; } .t-titulo { grid-area: titulo; } .t-enlace { grid-area: enlace; display: flex; gap: 6px; min-width: 0; }
+.t-cat { grid-area: cat; } .t-est { grid-area: est; } .t-borrar { grid-area: borrar; }
+.t-titulo input { font-weight: 600; font-size: 1rem; }
+.truco.hecho .t-titulo input { color: var(--muted); }
+.abrir { flex: none; display: inline-flex; align-items: center; padding: 0 10px; border-radius: 6px; background: var(--accent); color: var(--accent-ink); text-decoration: none; font-weight: 600; font-size: 0.85rem; white-space: nowrap; }
+.t-est { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; font-size: 0.9rem; color: var(--muted); position: relative; min-height: 40px; }
+.t-est input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.caja { flex: none; width: 24px; height: 24px; border-radius: 7px; border: 2px solid var(--line); display: grid; place-items: center; transition: background-color .15s, border-color .15s; }
+.caja svg { width: 14px; height: 14px; opacity: 0; }
+.caja path { stroke: var(--oro-ink); }
+.t-est:hover .caja { border-color: var(--oro); }
+.t-est input:checked + .caja { background: var(--oro); border-color: var(--oro); }
+.t-est input:checked + .caja svg { opacity: 1; }
+.t-est input:checked ~ span:last-child { color: var(--ink); font-weight: 600; }
+.t-est:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+.icon { width: 2rem; height: 2rem; border: 0; border-radius: 6px; background: none; color: var(--muted); font-size: 1rem; cursor: pointer; }
+.icon:hover { background: var(--bg); color: var(--danger); }
+.asa { width: 30px; height: 34px; border: 0; border-radius: 6px; background: none; color: var(--muted); display: inline-grid; place-items: center; cursor: grab;
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.asa:hover { background: var(--bg); color: var(--ink); }
+.filtrando .asa { visibility: hidden; }
+.arrastrando { position: relative; z-index: 2; background: var(--surface); outline: 2px dashed var(--accent); outline-offset: 2px; border-radius: 8px; }
+.ordenando, .ordenando * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
+.extra { grid-column: 2 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: var(--soft); border-radius: 8px; padding: 8px 10px; }
+.extra span { flex: 1 1 100%; font-size: 0.9rem; }
+.extra input { flex: 1 1 200px; width: auto; background: var(--surface); }
+.btn { font: 600 0.9rem var(--font-body); border-radius: 999px; padding: 8px 16px; cursor: pointer; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.btn.prim { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn.peligro { background: var(--danger); color: var(--surface); border-color: var(--danger); }
+.add { align-self: flex-start; font: 600 0.95rem var(--font-body); color: var(--accent); background: none; border: 1px dashed var(--accent); border-radius: 6px; padding: 9px 16px; cursor: pointer; }
+.add:hover { background: var(--surface); }
+.vacio { margin: 14px 4px; color: var(--muted); }
+
+.cats { border-top: 2px solid var(--line); padding-top: 14px; }
+.cats summary { font: 800 1.1rem var(--font-display); cursor: pointer; }
+.cats p { color: var(--muted); font-size: 0.9rem; margin: 8px 0 10px; max-width: 70ch; }
+.cat-row { display: grid; grid-template-columns: minmax(0, 22rem) auto auto; gap: 8px; align-items: center; padding: 3px 0; }
+.cat-row input { background: var(--surface); border-color: var(--line); }
+.cat-row small { color: var(--muted); white-space: nowrap; }
+.nueva-cat { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; max-width: 32rem; }
+.nueva-cat input { flex: 1 1 200px; width: auto; background: var(--surface); border-color: var(--line); }
+
+@media (max-width: 760px) {
+  body { padding: 18px 12px 48px; }
+  .cabeza { display: none; }
+  .truco { grid-template-columns: 30px minmax(0, 1fr) minmax(0, 1fr) 2rem;
+    grid-template-areas: "asa titulo titulo borrar" ". enlace enlace enlace" ". cat est est"; padding: 10px 0; }
+  .t-asa { align-self: start; padding-top: 3px; }
+  input[type="text"], input[type="url"], select { font-size: 16px; }
+  .tabs button { padding: 10px 12px; }
+  .cat-row { grid-template-columns: minmax(0, 1fr) auto auto; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Ma<span>g</span>ia</h1>
+    <span class="status" id="status" data-state="idle" role="status">Conectando…</span>
+  </header>
+  <div class="banner" id="banner" hidden></div>
+
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Secciones de Magia"></nav>
+
+  <section id="panel-trucos" role="tabpanel" aria-labelledby="tab-trucos" class="wrap" style="gap:12px">
+    <div class="cab">
+      <div class="resumen" id="resumen"></div>
+      <label class="filtro">Ver <select id="filtro" aria-label="Filtrar por categoría"></select></label>
+    </div>
+    <div class="lista" id="lista-wrap">
+      <div class="cabeza" aria-hidden="true"><span></span><span>Título</span><span>Enlace</span><span>Categoría</span><span>Estudiado</span><span></span></div>
+      <div id="lista"></div>
+      <p class="vacio" id="vacio" hidden></p>
+    </div>
+    <button class="add" id="add" type="button">+ Añadir truco</button>
+
+    <details class="cats" id="cats">
+      <summary>Categorías</summary>
+      <p>Añade, renombra o quita categorías. Al renombrar una, los trucos que la tienen cambian con ella; al quitarla, se quedan sin categoría. También puedes crear una nueva desde el desplegable de cualquier truco.</p>
+      <div id="cat-rows"></div>
+      <div class="nueva-cat">
+        <input type="text" id="cat-nueva" placeholder="Nueva categoría (p. ej. Cartas)" aria-label="Nueva categoría" autocomplete="off" maxlength="40">
+        <button class="btn prim" id="cat-add" type="button">Añadir categoría</button>
+      </div>
+    </details>
+  </section>
+</div>
+
+<script src="js/shim.js"></script>
+<script src="js/arrastrar.js"></script>
+<script>
+(function () {
+  var TABS = [{ id: "trucos", label: "Lista de trucos" }];
+  var PATHS = { trucos: "magia/trucos", config: "magia/config" };
+  var LS_KEY = "magia-local";
+  var NUEVA = "__nueva", SIN = "__sin";
+  var TICK = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+  var $ = function (id) { return document.getElementById(id); };
+  var uid = function () { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); };
+  var blank = function () { return { id: uid(), titulo: "", enlace: "", estudiado: false, categoria: "" }; };
+  var state = {
+    trucos: { rows: [blank(), blank(), blank()] },
+    config: { categorias: [], pestanas: { orden: [], nombres: {} } }
+  };
+  var db = null, active = "trucos", filtro = "", preguntando = "", nuevaEn = "";
+  var dirty = {}, saving = {}, queued = {}, timers = {}, lastEdit = {};
+
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function str(v) { return typeof v === "string" ? v : ""; }
+
+  function cleanTrucos(d) {
+    var rows = Array.isArray(d && d.rows) ? d.rows : [];
+    return { rows: rows.map(function (r) {
+      return { id: String((r && r.id) || uid()), titulo: str(r && r.titulo), enlace: str(r && r.enlace), estudiado: !!(r && r.estudiado), categoria: str(r && r.categoria) };
+    }) };
+  }
+  function cleanConfig(d) {
+    var cats = Array.isArray(d && d.categorias) ? d.categorias : [], vistos = {};
+    var p = d && d.pestanas || {}, n = p.nombres && typeof p.nombres === "object" ? p.nombres : {}, nombres = {};
+    Object.keys(n).forEach(function (k) { if (typeof n[k] === "string" && n[k].trim()) nombres[k] = n[k].trim().slice(0, 40); });
+    return {
+      categorias: cats.map(function (c) { return str(c).trim().slice(0, 40); }).filter(function (c) {
+        var k = c.toLowerCase(); if (!c || vistos[k]) return false; vistos[k] = 1; return true;
+      }),
+      pestanas: { orden: (Array.isArray(p.orden) ? p.orden : []).filter(function (x) { return typeof x === "string"; }), nombres: nombres }
+    };
+  }
+  function linkHref(v) {
+    v = (v || "").trim();
+    if (!v) return "";
+    if (/^https?:\/\//i.test(v)) return v;
+    if (/^[a-z][a-z0-9+.-]*:/i.test(v)) return "";
+    return "https://" + v;
+  }
+  var lleno = function (r) { return !!(r.titulo || r.enlace || r.estudiado || r.categoria); };
+
+  /* ---------- guardado ---------- */
+  function setStatus(s, t) { var el = $("status"); el.dataset.state = s; el.textContent = t; }
+  function showBanner(t) { var b = $("banner"); b.textContent = t; b.hidden = !t; }
+  var anyDirty = function () { return Object.keys(dirty).some(function (k) { return dirty[k]; }); };
+  function touch(key) {
+    dirty[key] = true; lastEdit[key] = Date.now();
+    if (!db) { lsSet(LS_KEY, JSON.stringify(state)); dirty[key] = false; return; }
+    setStatus("saving", "Guardando…");
+    clearTimeout(timers[key]);
+    timers[key] = setTimeout(function () { timers[key] = null; save(key); }, 600);
+  }
+  function save(key) {
+    if (saving[key]) { queued[key] = true; return; }
+    saving[key] = true; queued[key] = false;
+    db.doc(PATHS[key]).set(JSON.parse(JSON.stringify(state[key]))).then(function () {
+      saving[key] = false;
+      if (queued[key]) return save(key);
+      if (timers[key]) return;
+      dirty[key] = false;
+      if (!anyDirty()) setStatus("ok", "Guardado");
+    }, function (e) {
+      saving[key] = false;
+      var c = e && e.code;
+      if (c === "unavailable" || c === "resource_exhausted") {
+        setStatus("saving", "Reintentando…");
+        timers[key] = setTimeout(function () { timers[key] = null; save(key); }, 3000);
+      } else { setStatus("error", "No se pudo guardar"); showBanner("Los cambios no se están guardando. Recarga la página."); }
+    });
+  }
+
+  /* ---------- pestañas ---------- */
+  function labelDe(id) {
+    var n = state.config.pestanas.nombres[id];
+    if (n) return n;
+    var t = TABS.filter(function (x) { return x.id === id; })[0];
+    return t ? t.label : id;
+  }
+  function tabsOrdenados() {
+    var o = state.config.pestanas.orden;
+    return TABS.slice().sort(function (a, b) {
+      var i = o.indexOf(a.id), j = o.indexOf(b.id);
+      return (i < 0 ? 100 + TABS.indexOf(a) : i) - (j < 0 ? 100 + TABS.indexOf(b) : j);
+    });
+  }
+  function renderTabs() {
+    var box = $("tabs"); box.textContent = "";
+    tabsOrdenados().forEach(function (t) {
+      var b = document.createElement("button");
+      b.type = "button"; b.id = "tab-" + t.id; b.dataset.id = t.id; b.textContent = labelDe(t.id);
+      b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(t.id === active));
+      b.title = "Doble clic para cambiar el nombre; arrastra (en el móvil, mantén pulsada) para moverla";
+      b.addEventListener("click", function () { if (active !== t.id) { active = t.id; renderTabs(); } });
+      box.appendChild(b);
+    });
+  }
+  MarasmoArrastrar($("tabs"), { item: 'button[role="tab"]', mantener: 350, horizontal: true, alMover: function () {
+    state.config.pestanas.orden = Array.prototype.map.call($("tabs").querySelectorAll('button[role="tab"]'), function (b) { return b.dataset.id; });
+    touch("config"); renderTabs();
+  } });
+  MarasmoRenombrar($("tabs"), {
+    item: 'button[role="tab"]',
+    id: function (b) { return b.dataset.id; },
+    nombre: function (b) { return b.textContent; },
+    activa: function () { return $("tab-" + active); },
+    alCambiar: function (id, v) {
+      var n = Object.assign({}, state.config.pestanas.nombres);
+      if (v) n[id] = v.slice(0, 40); else delete n[id];
+      state.config.pestanas.nombres = n; touch("config"); renderTabs();
+    }
+  });
+
+  /* ---------- lista de trucos ---------- */
+  function keepFocus(box, fn) {
+    var f = document.activeElement, fid = f && box.contains(f) ? f.id : "", pos = null;
+    try { pos = f && fid ? f.selectionStart : null; } catch (e) {}
+    fn();
+    if (fid) {
+      var again = document.getElementById(fid);
+      if (again) { again.focus(); try { if (pos !== null) again.setSelectionRange(pos, pos); } catch (e) {} }
+    }
+  }
+  function opciones(sel, actual) {
+    sel.textContent = "";
+    var add = function (v, t) { var o = document.createElement("option"); o.value = v; o.textContent = t; sel.appendChild(o); };
+    add("", "Sin categoría");
+    var cats = state.config.categorias.slice();
+    if (actual && cats.indexOf(actual) < 0) cats.push(actual);
+    cats.forEach(function (c) { add(c, c); });
+    add(NUEVA, "+ Nueva categoría…");
+    sel.value = actual || "";
+  }
+  function visibles() {
+    return state.trucos.rows.filter(function (r) {
+      if (!filtro) return true;
+      if (filtro === SIN) return !r.categoria;
+      return r.categoria === filtro;
+    });
+  }
+  function anadirCategoria(nombre) {
+    nombre = String(nombre || "").replace(/\s+/g, " ").trim().slice(0, 40);
+    if (!nombre) return "";
+    var ya = state.config.categorias.filter(function (c) { return c.toLowerCase() === nombre.toLowerCase(); })[0];
+    if (ya) return ya;
+    state.config.categorias.push(nombre); touch("config");
+    return nombre;
+  }
+
+  function renderLista() {
+    var box = $("lista"), rows = visibles();
+    $("lista-wrap").classList.toggle("filtrando", !!filtro);
+    keepFocus(box, function () {
+      box.textContent = "";
+      rows.forEach(function (r) {
+        var el = document.createElement("div"); el.className = "truco" + (r.estudiado ? " hecho" : ""); el.dataset.id = r.id;
+        var asa = MarasmoArrastrar.asa("Arrastrar «" + (r.titulo || "truco sin título") + "»"); asa.classList.add("t-asa");
+        el.appendChild(asa);
+
+        var ct = document.createElement("div"); ct.className = "t-titulo";
+        var ti = document.createElement("input"); ti.type = "text"; ti.id = "titulo-" + r.id; ti.value = r.titulo;
+        ti.placeholder = "Título"; ti.setAttribute("aria-label", "Título del truco"); ti.autocomplete = "off";
+        ti.addEventListener("input", function () { r.titulo = ti.value; touch("trucos"); resumen(); });
+        ct.appendChild(ti); el.appendChild(ct);
+
+        var ce = document.createElement("div"); ce.className = "t-enlace";
+        var en = document.createElement("input"); en.type = "url"; en.inputMode = "url"; en.id = "enlace-" + r.id; en.value = r.enlace;
+        en.placeholder = "Enlace"; en.setAttribute("aria-label", "Enlace del truco"); en.autocomplete = "off";
+        var a = document.createElement("a"); a.className = "abrir"; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = "Abrir ↗";
+        var pintaEnlace = function () { var h = linkHref(r.enlace); a.hidden = !h; if (h) a.href = h; else a.removeAttribute("href"); };
+        en.addEventListener("input", function () { r.enlace = en.value; pintaEnlace(); touch("trucos"); });
+        pintaEnlace();
+        ce.appendChild(en); ce.appendChild(a); el.appendChild(ce);
+
+        var sel = document.createElement("select"); sel.className = "t-cat"; sel.id = "cat-" + r.id; sel.setAttribute("aria-label", "Categoría");
+        opciones(sel, r.categoria);
+        sel.addEventListener("change", function () {
+          if (sel.value === NUEVA) { sel.value = r.categoria || ""; nuevaEn = r.id; preguntando = ""; renderLista(); var i = $("nueva-" + r.id); if (i) i.focus(); return; }
+          r.categoria = sel.value; touch("trucos"); if (filtro) renderLista(); resumen();
+        });
+        el.appendChild(sel);
+
+        var est = document.createElement("label"); est.className = "t-est";
+        var cb = document.createElement("input"); cb.type = "checkbox"; cb.id = "est-" + r.id; cb.checked = r.estudiado;
+        var caja = document.createElement("span"); caja.className = "caja"; caja.innerHTML = TICK;
+        var lb = document.createElement("span"); lb.textContent = "Estudiado";
+        cb.addEventListener("change", function () { r.estudiado = cb.checked; el.classList.toggle("hecho", r.estudiado); touch("trucos"); resumen(); });
+        est.appendChild(cb); est.appendChild(caja); est.appendChild(lb); el.appendChild(est);
+
+        var del = document.createElement("button"); del.type = "button"; del.className = "icon t-borrar"; del.textContent = "✕";
+        del.title = "Borrar truco"; del.setAttribute("aria-label", "Borrar «" + (r.titulo || "truco sin título") + "»");
+        del.addEventListener("click", function () {
+          if (!lleno(r)) { quitar(r.id); return; }
+          preguntando = r.id; nuevaEn = ""; renderLista();
+        });
+        el.appendChild(del);
+
+        if (nuevaEn === r.id) {
+          var ex = document.createElement("div"); ex.className = "extra";
+          var sp = document.createElement("span"); sp.textContent = "Nueva categoría para este truco:";
+          var ni = document.createElement("input"); ni.type = "text"; ni.id = "nueva-" + r.id; ni.placeholder = "Nombre de la categoría"; ni.maxLength = 40; ni.autocomplete = "off";
+          var ok = document.createElement("button"); ok.type = "button"; ok.className = "btn prim"; ok.textContent = "Añadir";
+          var no = document.createElement("button"); no.type = "button"; no.className = "btn"; no.textContent = "Cancelar";
+          var hecho = function () { var c = anadirCategoria(ni.value); if (!c) { ni.focus(); return; } r.categoria = c; touch("trucos"); nuevaEn = ""; renderTodo(); };
+          ok.addEventListener("click", hecho);
+          no.addEventListener("click", function () { nuevaEn = ""; renderLista(); });
+          ni.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); hecho(); } if (e.key === "Escape") { nuevaEn = ""; renderLista(); } });
+          ex.appendChild(sp); ex.appendChild(ni); ex.appendChild(ok); ex.appendChild(no); el.appendChild(ex);
+        }
+        if (preguntando === r.id) {
+          var cf = document.createElement("div"); cf.className = "extra";
+          var q = document.createElement("span"); q.textContent = "¿Borrar «" + (r.titulo || "este truco") + "»?";
+          var si = document.createElement("button"); si.type = "button"; si.className = "btn peligro"; si.textContent = "Borrar";
+          var no2 = document.createElement("button"); no2.type = "button"; no2.className = "btn"; no2.textContent = "Cancelar";
+          si.addEventListener("click", function () { preguntando = ""; quitar(r.id); });
+          no2.addEventListener("click", function () { preguntando = ""; renderLista(); });
+          cf.appendChild(q); cf.appendChild(si); cf.appendChild(no2); el.appendChild(cf);
+        }
+        box.appendChild(el);
+      });
+    });
+    var v = $("vacio");
+    v.hidden = rows.length > 0;
+    v.textContent = filtro ? "No hay trucos en esta categoría." : "No hay trucos todavía. Pulsa «+ Añadir truco».";
+    resumen();
+  }
+  function quitar(id) {
+    state.trucos.rows = state.trucos.rows.filter(function (r) { return r.id !== id; });
+    touch("trucos"); renderLista();
+  }
+  MarasmoArrastrar($("lista"), { item: ".truco", asa: ".asa", alMover: function (d, h) {
+    if (filtro) { renderLista(); return; }
+    MarasmoArrastrar.mueve(state.trucos.rows, d, h); touch("trucos"); renderLista();
+  } });
+
+  function resumen() {
+    var llenos = state.trucos.rows.filter(lleno), est = llenos.filter(function (r) { return r.estudiado; }).length;
+    $("resumen").innerHTML = "<b>" + llenos.length + "</b> " + (llenos.length === 1 ? "truco" : "trucos") + " · <b>" + est + "</b> " + (est === 1 ? "estudiado" : "estudiados");
+  }
+
+  function renderFiltro() {
+    var sel = $("filtro"), cats = state.config.categorias;
+    if (filtro && filtro !== SIN && cats.indexOf(filtro) < 0) filtro = "";
+    sel.textContent = "";
+    var add = function (v, t) { var o = document.createElement("option"); o.value = v; o.textContent = t; sel.appendChild(o); };
+    add("", "Todas las categorías");
+    cats.forEach(function (c) { add(c, c); });
+    add(SIN, "Sin categoría");
+    sel.value = filtro;
+  }
+  $("filtro").addEventListener("change", function () { filtro = $("filtro").value; nuevaEn = ""; preguntando = ""; renderLista(); });
+
+  $("add").addEventListener("click", function () {
+    var r = blank();
+    if (filtro && filtro !== SIN) r.categoria = filtro;
+    state.trucos.rows.push(r); touch("trucos"); renderLista();
+    var i = $("titulo-" + r.id); if (i) i.focus();
+  });
+
+  /* ---------- gestionar categorías ---------- */
+  function renderCats() {
+    var box = $("cat-rows"), cats = state.config.categorias;
+    keepFocus(box, function () {
+      box.textContent = "";
+      cats.forEach(function (c, i) {
+        var row = document.createElement("div"); row.className = "cat-row";
+        var inp = document.createElement("input"); inp.type = "text"; inp.id = "catn-" + i; inp.value = c; inp.maxLength = 40;
+        inp.setAttribute("aria-label", "Nombre de la categoría " + c); inp.autocomplete = "off";
+        var n = state.trucos.rows.filter(function (r) { return r.categoria === c; }).length;
+        var cuenta = document.createElement("small"); cuenta.textContent = n + (n === 1 ? " truco" : " trucos");
+        inp.addEventListener("change", function () {
+          var nuevo = inp.value.replace(/\s+/g, " ").trim().slice(0, 40), viejo = cats[i];
+          if (!nuevo || nuevo === viejo) { inp.value = viejo; return; }
+          if (cats.some(function (x, j) { return j !== i && x.toLowerCase() === nuevo.toLowerCase(); })) { inp.value = viejo; return; }
+          cats[i] = nuevo;
+          state.trucos.rows.forEach(function (r) { if (r.categoria === viejo) r.categoria = nuevo; });
+          if (filtro === viejo) filtro = nuevo;
+          touch("config"); touch("trucos"); renderTodo();
+        });
+        var del = document.createElement("button"); del.type = "button"; del.className = "icon"; del.textContent = "✕";
+        del.title = "Quitar categoría"; del.setAttribute("aria-label", "Quitar la categoría " + c);
+        del.addEventListener("click", function () {
+          var viejo = cats[i];
+          cats.splice(i, 1);
+          state.trucos.rows.forEach(function (r) { if (r.categoria === viejo) r.categoria = ""; });
+          touch("config"); touch("trucos"); renderTodo();
+        });
+        row.appendChild(inp); row.appendChild(cuenta); row.appendChild(del); box.appendChild(row);
+      });
+    });
+  }
+  function nuevaCat() { var c = anadirCategoria($("cat-nueva").value); if (c) { $("cat-nueva").value = ""; renderTodo(); } $("cat-nueva").focus(); }
+  $("cat-add").addEventListener("click", nuevaCat);
+  $("cat-nueva").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); nuevaCat(); } });
+
+  function renderTodo() { renderTabs(); renderFiltro(); renderLista(); renderCats(); }
+  renderTodo();
+
+  /* ---------- conexión ---------- */
+  function startLocal() {
+    try {
+      var s = JSON.parse(lsGet(LS_KEY) || "null");
+      if (s) { if (s.trucos) state.trucos = cleanTrucos(s.trucos); if (s.config) state.config = cleanConfig(s.config); }
+    } catch (e) {}
+    setStatus("error", "Solo en este navegador");
+    renderTodo();
+  }
+  function watch(key, cleaner) {
+    db.doc(PATHS[key]).onSnapshot(function (snap) {
+      if (!snap.exists || (snap.metadata && snap.metadata.hasPendingWrites) || dirty[key]) return;
+      if (Date.now() - (lastEdit[key] || 0) < 4000) return;
+      var inc = cleaner(snap.data());
+      if (JSON.stringify(inc) === JSON.stringify(state[key])) return;
+      state[key] = inc;
+      renderTodo();
+    }, function () { setStatus("error", "Conexión perdida"); showBanner("Se ha perdido la conexión. Recarga la página para volver a sincronizar."); });
+  }
+  function startDb(store) {
+    db = store; setStatus("ok", "Guardado");
+    watch("trucos", cleanTrucos); watch("config", cleanConfig);
+  }
+  if (window.claude && typeof window.claude.use === "function") {
+    window.claude.use("db").then(function (s) { if (s) startDb(s); else startLocal(); }, startLocal);
+  } else startLocal();
+})();
+</script>
+</body>
+</html>

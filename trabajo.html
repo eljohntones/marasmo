@@ -297,6 +297,16 @@ input.tx-titulo { font: 800 clamp(1.35rem, 3.4vw, 1.8rem)/1.2 var(--font-display
   .tx-editor { font-size: 16px; }
 }
 
+
+.tabs button { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.tabs button.arrastrando { outline: 2px dashed var(--accent); outline-offset: -2px; background: var(--surface); border-radius: 6px 6px 0 0; opacity: 1; }
+
+
+.lapiz { flex: none; align-self: center; display: inline-grid; place-items: center; width: 2.2rem; height: 2.2rem; margin-left: 4px; border: 0; border-radius: 999px; background: none; color: var(--muted); cursor: pointer; padding: 0; }
+.lapiz:hover { background: var(--surface); color: var(--ink); }
+.pestana-edit { flex: none; align-self: center; width: auto; min-width: 7ch; margin: 2px 4px; padding: 6px 10px; font: 700 1rem var(--font-display, inherit); color: var(--ink); background: var(--surface); border: 2px solid var(--accent); border-radius: 6px; }
+.pestana-edit:focus { outline: none; }
+
 </style>
 </head>
 <body>
@@ -396,10 +406,12 @@ input.tx-titulo { font: 800 clamp(1.35rem, 3.4vw, 1.8rem)/1.2 var(--font-display
   LIST_TABS.forEach(function (t) { state[t.id] = blankTab(); });
   state.autonomo = { rows: [apBlank(), apBlank(), apBlank(), apBlank(), apBlank()] };
   state.avisos = { items: [] };
+  state.pestanas = { orden: [], nombres: {} };
   var DEFAULT_AVISO = "AVISO: escribe aquí un recordatorio fijo para tus tareas rápidas.";
   state.comun = { notas: "", aviso: "", rapidas: [blankQuick(), blankQuick(), blankQuick()] };
   var docPath = function (key) {
     if (key === "avisos") return "config/avisos";
+    if (key === "pestanas") return "config/pestanas";
     if (key === "comun") return "config/comun";
     if (key === "autonomo") return "autonomo/encargos";
     return "tabs/" + key;
@@ -415,6 +427,25 @@ input.tx-titulo { font: 800 clamp(1.35rem, 3.4vw, 1.8rem)/1.2 var(--font-display
         visto: typeof (a && a.visto) === "string" ? a.visto : ""
       };
     }) };
+  }
+  function cleanPestanas(d) {
+    var o = Array.isArray(d && d.orden) ? d.orden : [];
+    var n = d && d.nombres && typeof d.nombres === "object" ? d.nombres : {}, nombres = {};
+    Object.keys(n).forEach(function (k) { if (typeof n[k] === "string" && n[k].trim()) nombres[k] = n[k].trim().slice(0, 40); });
+    return { orden: o.filter(function (id) { return typeof id === "string"; }), nombres: nombres };
+  }
+  function labelDe(id) {
+    var n = state.pestanas.nombres && state.pestanas.nombres[id];
+    if (n) return n;
+    var t = TABS.filter(function (x) { return x.id === id; })[0];
+    return t ? t.label : id;
+  }
+  function tabsOrdenados() {
+    var o = state.pestanas.orden;
+    return TABS.slice().sort(function (a, b) {
+      var i = o.indexOf(a.id), j = o.indexOf(b.id);
+      return (i < 0 ? 100 + TABS.indexOf(a) : i) - (j < 0 ? 100 + TABS.indexOf(b) : j);
+    });
   }
   function cleanComun(d) {
     var items = Array.isArray(d && d.rapidas) ? d.rapidas : [];
@@ -495,9 +526,10 @@ input.tx-titulo { font: 800 clamp(1.35rem, 3.4vw, 1.8rem)/1.2 var(--font-display
   /* ---------- pintado ---------- */
   function renderTabs() {
     var box = $("tabs"); box.textContent = "";
-    TABS.forEach(function (t) {
+    tabsOrdenados().forEach(function (t) {
       var b = document.createElement("button");
-      b.type = "button"; b.id = "tab-" + t.id; b.textContent = t.label;
+      b.type = "button"; b.id = "tab-" + t.id; b.textContent = labelDe(t.id); b.dataset.id = t.id;
+      b.title = "Arrastra la pestaña (en el móvil, mantenla pulsada) para cambiar el orden";
       b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(t.id === active));
       b.addEventListener("click", function () {
         active = t.id; confirming = false; notice = ""; lsSet(LS_TAB, active); renderAll();
@@ -619,7 +651,7 @@ input.tx-titulo { font: 800 clamp(1.35rem, 3.4vw, 1.8rem)/1.2 var(--font-display
 
   function renderNewDay() {
     var box = $("newday"); box.textContent = "";
-    var label = TABS.filter(function (t) { return t.id === active; })[0].label;
+    var label = labelDe(active);
     if (!confirming) {
       var b = document.createElement("button");
       b.type = "button"; b.className = "btn-sun"; b.id = "brand-new-day"; b.textContent = "Brand New Day!";
@@ -655,6 +687,21 @@ input.tx-titulo { font: 800 clamp(1.35rem, 3.4vw, 1.8rem)/1.2 var(--font-display
   }
 
   /* ---------- eventos fijos ---------- */
+  MarasmoArrastrar($("tabs"), { item: 'button[role="tab"]', mantener: 350, horizontal: true, alMover: function () {
+    state.pestanas.orden = Array.prototype.map.call($("tabs").querySelectorAll('button[role="tab"]'), function (b) { return b.dataset.id; });
+    touch("pestanas"); renderTabs();
+  } });
+  MarasmoRenombrar($("tabs"), {
+    item: 'button[role="tab"]',
+    id: function (b) { return b.dataset.id; },
+    nombre: function (b) { return b.textContent; },
+    activa: function () { return $("tab-" + active); },
+    alCambiar: function (id, v) {
+      var n = Object.assign({}, state.pestanas.nombres);
+      if (v) n[id] = v.slice(0, 40); else delete n[id];
+      state.pestanas.nombres = n; touch("pestanas"); renderAll();
+    }
+  });
   MarasmoArrastrar($("rows"), { item: ".row", asa: ".asa", alMover: function (d, h) {
     MarasmoArrastrar.mueve(state[active].rows, d, h); touch(active); renderRows();
   } });
@@ -914,6 +961,7 @@ input.tx-titulo { font: 800 clamp(1.35rem, 3.4vw, 1.8rem)/1.2 var(--font-display
         if (saved.autonomo) state.autonomo = apClean(saved.autonomo);
         if (saved.avisos) state.avisos = cleanAvisos(saved.avisos);
         if (saved.comun) state.comun = cleanComun(saved.comun);
+        if (saved.pestanas) state.pestanas = cleanPestanas(saved.pestanas);
       }
     } catch (e) {}
     setStatus("error", "Sin guardar");
@@ -942,6 +990,7 @@ input.tx-titulo { font: 800 clamp(1.35rem, 3.4vw, 1.8rem)/1.2 var(--font-display
     setStatus("ok", "Guardado");
     watch("avisos", cleanAvisos, function () { renderAvisos(); renderAlerts(); });
     watch("comun", cleanComun, function () { renderFixed(); renderQuick(); renderNotes(); });
+    watch("pestanas", cleanPestanas, function () { renderTabs(); if (active !== "autonomo" && active !== "textos") renderNewDay(); });
     LIST_TABS.forEach(function (t) {
       watch(t.id, clean, function () { if (t.id === active) renderRows(); });
     });
