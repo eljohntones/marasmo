@@ -300,6 +300,12 @@ fieldset:disabled .asa { visibility: hidden; }
 .tab { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .tab.arrastrando { outline: 2px dashed var(--accent); outline-offset: -3px; background: var(--surface); border-radius: 8px 8px 0 0; }
 
+
+.lapiz { flex: none; align-self: center; display: inline-grid; place-items: center; width: 2.2rem; height: 2.2rem; margin-left: 4px; border: 0; border-radius: 999px; background: none; color: var(--muted); cursor: pointer; padding: 0; }
+.lapiz:hover { background: var(--surface); color: var(--ink); }
+.pestana-edit { flex: none; align-self: center; width: auto; min-width: 7ch; margin: 2px 4px; padding: 6px 10px; font: 700 1rem var(--font-display, inherit); color: var(--ink); background: var(--surface); border: 2px solid var(--accent); border-radius: 6px; }
+.pestana-edit:focus { outline: none; }
+
 </style>
 </head>
 <body>
@@ -750,9 +756,17 @@ fieldset:disabled .asa { visibility: hidden; }
 
   /* ---------- Orden de las pestañas (se guarda con las notas) ---------- */
   function ordenarPestanas() {
-    const barra = document.querySelector(".tabs"), d = state.notas.get("pestanas");
-    if (!barra || !d || !Array.isArray(d.orden)) return;
-    d.orden.forEach((t) => { const b = $("#tab-" + t); if (b && b.parentNode === barra) barra.appendChild(b); });
+    const barra = document.querySelector(".tabs"), d = state.notas.get("pestanas") || {};
+    if (!barra) return;
+    const lapiz = barra.querySelector(".lapiz");
+    if (Array.isArray(d.orden)) d.orden.forEach((t) => { const b = $("#tab-" + t); if (b && b.parentNode === barra) barra.insertBefore(b, lapiz); });
+    const n = d.nombres || {};
+    barra.querySelectorAll(".tab").forEach((b) => {
+      const id = b.dataset.tab, base = nombresBase[id], s = b.querySelector(".tab-nombre");
+      if (!s || !base) return;
+      s.textContent = n[id] || base;
+      const h = $("#panel-" + id + " h2"); if (h) h.textContent = n[id] || base;
+    });
   }
 
   /* ---------- Notas ---------- */
@@ -970,6 +984,27 @@ fieldset:disabled .asa { visibility: hidden; }
   /* ---------- Pestañas ---------- */
   const TABS = ["compra", "galenos", "agenda", "menu", "telefonos", "notas"];
   const barraTabs = document.querySelector(".tabs");
+  // Cada pestaña lleva su nombre en un <span> aparte (el resto es el contador).
+  const nombresBase = {};
+  barraTabs.querySelectorAll(".tab").forEach((b) => {
+    const tx = [...b.childNodes].find((n) => n.nodeType === 3 && n.nodeValue.trim());
+    const s = document.createElement("span"); s.className = "tab-nombre"; s.textContent = tx ? tx.nodeValue.trim() : b.dataset.tab;
+    if (tx) b.replaceChild(s, tx); else b.prepend(s);
+    nombresBase[b.dataset.tab] = s.textContent;
+  });
+  barraTabs.appendChild(MarasmoRenombrar.lapiz());
+  MarasmoRenombrar(barraTabs, {
+    item: ".tab",
+    id: (b) => b.dataset.tab,
+    nombre: (b) => b.querySelector(".tab-nombre").textContent,
+    activa: () => barraTabs.querySelector('.tab[aria-selected="true"]'),
+    alCambiar: (id, v) => {
+      const d = state.notas.get("pestanas") || {}, n = { ...(d.nombres || {}) };
+      if (v) n[id] = v; else delete n[id];
+      editar("notas", "pestanas", { nombres: n });
+      ordenarPestanas();
+    }
+  });
   MarasmoArrastrar(barraTabs, { item: ".tab", mantener: 350, horizontal: true, alMover: () => {
     editar("notas", "pestanas", { orden: [...barraTabs.querySelectorAll(".tab")].map((b) => b.dataset.tab) });
   } });
