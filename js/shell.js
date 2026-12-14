@@ -34,7 +34,8 @@
       view.hidden = !on;
       if (on && !view.firstChild) {
         var f = document.createElement('iframe');
-        f.title = m.label; f.src = m.src; f.loading = 'eager';
+        f.title = labelDe(m.id); f.src = m.src; f.loading = 'eager';
+        f.addEventListener('load', (function (id, fr) { return function () { ponerTitulo(id, fr); }; })(m.id, f));
         view.appendChild(f);
       }
     });
@@ -52,8 +53,16 @@
     (prefs.orden || []).forEach(function (id) { var b = nav.querySelector('[data-m="' + id + '"]'); if (b) nav.appendChild(b); });
     MODS.forEach(function (m) {
       var b = nav.querySelector('[data-m="' + m.id + '"]'); if (b) b.querySelector('.nombre').textContent = labelDe(m.id);
-      var f = $('.view[data-m="' + m.id + '"] iframe'); if (f) f.title = labelDe(m.id);
+      var f = $('.view[data-m="' + m.id + '"] iframe'); if (f) { f.title = labelDe(m.id); ponerTitulo(m.id, f); }
     });
+  }
+  // El título grande del bloque sigue al nombre de su pestaña; sin nombre propio, vuelve el original.
+  function ponerTitulo(id, f) {
+    var h = null;
+    try { h = f.contentDocument && f.contentDocument.querySelector('h1'); } catch (e) {}
+    if (!h) return;
+    if (h.dataset.original === undefined) h.dataset.original = h.innerHTML;
+    if (prefs.nombres[id]) h.textContent = prefs.nombres[id]; else h.innerHTML = h.dataset.original;
   }
   function guardarPrefs() {
     if (!docPrefs) return;
