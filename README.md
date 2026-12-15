@@ -7,6 +7,7 @@ Varias apps personales en una sola web que funciona en el móvil y en el ordenad
 | Trabajo | `trabajo.html` | Curródromo (jornada, tareas rápidas, avisos del mes), Autónomo Paradise (encargos, entrega, factura, cobro) y Textos (procesador sencillo con descarga en Word, PDF, Markdown, HTML y texto) |
 | Familia | `familia.html` | El familiómetro: compra, citas médicas, agenda, menú semanal, teléfonos y notas |
 | Bebé | `bebe.html` | Diario del bebé: tareas, lactancia, peso y talla, pañales, sueño, salud |
+| Lecturas | `lecturas.html` | Lecturódromo: lista de lecturas (tipo, título, cómic, biblioteca, montaña), The Excel y notas |
 | Magia | `magia.html` | Lista de trucos: título, enlace, estudiado y categoría (las categorías se pueden añadir, renombrar y quitar) |
 
 ## Regla de oro: este repositorio es público

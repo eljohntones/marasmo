@@ -1,11 +1,12 @@
 /* Marasmo · shell: barra de bloques, ajustes, copia de seguridad y estado de sincronización. */
 (function () {
   'use strict';
-  var VERSION = '1.2.0';
+  var VERSION = '1.3.0';
   var MODS = [
     { id: 'trabajo', label: 'Trabajo', src: 'trabajo.html', icon: 'M3 8h18v11H3z M8 8V5h8v3 M3 13h18' },
     { id: 'familia', label: 'Familia', src: 'familia.html', icon: 'M4 11l8-7 8 7v9H4z M10 20v-6h4v6' },
     { id: 'bebe',    label: 'Bebé',    src: 'bebe.html',    icon: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M8.5 14a4 4 0 0 0 7 0 M9 9.5h.01 M15 9.5h.01' },
+    { id: 'lecturas', label: 'Lecturas', src: 'lecturas.html', icon: 'M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5 M8 7h8' },
     { id: 'magia',   label: 'Magia',   src: 'magia.html',   icon: 'M4 20L15 9 M13 7l4 4 M18 3v3 M21 6h-3 M20.5 3.5l-2 2' }
   ];
   var LS_MOD = 'marasmo:module';
@@ -19,7 +20,7 @@
   var current = null;
   function build() {
     $('#mods').innerHTML = MODS.map(function (m) {
-      return '<button type="button" role="tab" data-m="' + m.id + '" aria-selected="false" title="Doble clic para cambiar el nombre; arrastra (en el móvil, mantén pulsada) para moverla"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + m.icon + '"/></svg><span class="nombre">' + esc(m.label) + '</span></button>';
+      return '<button type="button" role="tab" data-m="' + m.id + '" aria-selected="false" aria-label="' + esc(m.label) + '" title="Doble clic para cambiar el nombre; arrastra (en el móvil, mantén pulsada) para moverla"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + m.icon + '"/></svg><span class="nombre">' + esc(m.label) + '</span></button>';
     }).join('');
     $('#views').innerHTML = MODS.map(function (m) { return '<div class="view" data-m="' + m.id + '" hidden></div>'; }).join('');
   }
@@ -52,7 +53,7 @@
     var nav = $('#mods');
     (prefs.orden || []).forEach(function (id) { var b = nav.querySelector('[data-m="' + id + '"]'); if (b) nav.appendChild(b); });
     MODS.forEach(function (m) {
-      var b = nav.querySelector('[data-m="' + m.id + '"]'); if (b) b.querySelector('.nombre').textContent = labelDe(m.id);
+      var b = nav.querySelector('[data-m="' + m.id + '"]'); if (b) { b.querySelector('.nombre').textContent = labelDe(m.id); b.setAttribute('aria-label', labelDe(m.id)); }
       var f = $('.view[data-m="' + m.id + '"] iframe'); if (f) { f.title = labelDe(m.id); ponerTitulo(m.id, f); }
     });
   }

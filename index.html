@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Marasmo utilitario</title>
-<meta name="description" content="Trabajo, familia, bebé y magia en una sola app que funciona sin conexión.">
+<meta name="description" content="Trabajo, familia, bebé, lecturas y magia en una sola app que funciona sin conexión.">
 <meta name="theme-color" content="#f1f5f2" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0f1713" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
@@ -34,10 +34,12 @@ body {
 body[data-m="familia"] { background: #EEF2EF; }
 body[data-m="bebe"] { background: #f4f2ed; }
 body[data-m="magia"] { background: #f6f1ef; }
+body[data-m="lecturas"] { background: #E9EBE4; }
 @media (prefers-color-scheme: dark) {
   body[data-m="familia"] { background: #121815; }
   body[data-m="bebe"] { background: #14171d; }
   body[data-m="magia"] { background: #160f12; }
+  body[data-m="lecturas"] { background: #14192B; }
 }
 .bar {
   position: fixed; inset: 0 0 auto 0; z-index: 10;
@@ -56,6 +58,12 @@ body[data-m="magia"] { background: #f6f1ef; }
 .mods { overflow-x: auto; scrollbar-width: none; }
 .mods button { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; min-width: 0; }
 .mods .nombre { overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 560px) {
+  /* Con muchos bloques, en el móvil solo la pestaña abierta muestra su nombre; las demás, el icono. */
+  .mods button { flex: none; max-width: none; padding: 9px 11px; }
+  .mods button:not([aria-selected="true"]) .nombre { display: none; }
+  .mods button[aria-selected="true"] { flex: 0 1 auto; min-width: 0; }
+}
 .mods button.arrastrando { outline: 2px dashed var(--accent); outline-offset: -2px; }
 .mods .pestana-edit { flex: 1 1 0; max-width: 150px; min-width: 7ch; padding: 7px 10px; font: 600 14px/1 inherit; font-family: inherit; color: var(--ink); background: var(--bg); border: 2px solid var(--accent); border-radius: 999px; }
 .mods .pestana-edit:focus { outline: none; }
