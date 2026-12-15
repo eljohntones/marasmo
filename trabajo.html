@@ -311,6 +311,10 @@ input.tx-titulo { font: 800 clamp(1.35rem, 3.4vw, 1.8rem)/1.2 var(--font-display
 .quick-row.done input[type="text"] { text-decoration: line-through; color: var(--muted); }
 .quick-row .c-check { grid-area: auto; }
 
+
+.marca-destino { height: 0; border-top: 3px solid var(--accent); border-radius: 2px; margin: -2px 0 -1px; }
+#rows.recibe { outline: 2px dashed var(--accent); outline-offset: 4px; border-radius: 6px; }
+
 </style>
 </head>
 <body>
@@ -641,7 +645,9 @@ input.tx-titulo { font: 800 clamp(1.35rem, 3.4vw, 1.8rem)/1.2 var(--font-display
         inp.placeholder = "Tarea rápida"; inp.setAttribute("aria-label", "Tarea rápida " + (i + 1));
         inp.addEventListener("input", function () { q.texto = inp.value; touch("comun"); });
         var ctrl = document.createElement("div"); ctrl.className = "ctrl";
-        ctrl.appendChild(MarasmoArrastrar.asa("Arrastrar tarea rápida " + (i + 1)));
+        var asaQ = MarasmoArrastrar.asa("Arrastrar tarea rápida " + (i + 1));
+        asaQ.title = "Arrastra para moverla; súbela a la lista de tareas para convertirla en tarea";
+        ctrl.appendChild(asaQ);
         ctrl.appendChild(iconBtn("Quitar tarea rápida " + (i + 1), "✕", "del", false, function () { items.splice(i, 1); touch("comun"); renderQuick(); }));
         el.appendChild(dot); el.appendChild(inp); el.appendChild(ctrl);
         box.appendChild(el);
@@ -715,7 +721,15 @@ input.tx-titulo { font: 800 clamp(1.35rem, 3.4vw, 1.8rem)/1.2 var(--font-display
   } });
   MarasmoArrastrar($("quick-rows"), { item: ".quick-row", asa: ".asa", alMover: function (d, h) {
     MarasmoArrastrar.mueve(state.comun.rapidas, d, h); touch("comun"); renderQuick();
-  } });
+  }, vecinos: [{
+    // Soltar una tarea rápida en la lista de arriba la convierte en tarea de la pestaña abierta.
+    cont: $("rows"), item: ".row", alRecibir: function (d, h) {
+      var q = state.comun.rapidas.splice(d, 1)[0]; if (!q) return;
+      var row = blankRow(); row.tarea = q.texto; row.hecho = !!q.hecho;
+      state[active].rows.splice(h, 0, row);
+      touch("comun"); touch(active); renderQuick(); renderRows();
+    }
+  }] });
   MarasmoArrastrar($("ap-rows"), { item: ".card", asa: ".asa", alMover: function (d, h) {
     MarasmoArrastrar.mueve(state.autonomo.rows, d, h); touch("autonomo"); renderAp();
   } });
