@@ -26,9 +26,34 @@ var MarasmoArrastrar = (function () {
     }
     function dentro(r, x, y) { return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; }
 
+    // Otras listas que aceptan este elemento (p. ej., de tareas rápidas a tareas).
+    var marca = null;
+    function quitarMarca() { if (marca) { marca.remove(); marca = null; } (op.vecinos || []).forEach(function (v) { v.cont.classList.remove('recibe'); }); }
+    function sobreVecino(x, y) {
+      var vs = op.vecinos || [];
+      for (var k = 0; k < vs.length; k++) {
+        var v = vs[k], r = v.cont.getBoundingClientRect();
+        if (!r.width || x < r.left || x > r.right || y < r.top - 12 || y > r.bottom + 12) continue;
+        var suyos = Array.prototype.filter.call(v.cont.children, function (n) { return n.matches && n.matches(v.item); });
+        var hasta = suyos.length;
+        for (var j = 0; j < suyos.length; j++) {
+          var rr = suyos[j].getBoundingClientRect();
+          if (y < rr.top + rr.height / 2) { hasta = j; break; }
+        }
+        if (!marca) { marca = document.createElement('div'); marca.className = 'marca-destino'; marca.setAttribute('aria-hidden', 'true'); }
+        v.cont.insertBefore(marca, suyos[hasta] || null);
+        v.cont.classList.add('recibe');
+        return { v: v, hasta: hasta };
+      }
+      return null;
+    }
+
     function mover(x, y) {
       var a = activo, lista = items(), yo = lista.indexOf(a.el);
       if (yo < 0) return;
+      a.vecino = sobreVecino(x, y);
+      if (a.vecino) return;
+      quitarMarca();
       var otro = null;
       for (var i = 0; i < lista.length; i++) {
         if (lista[i] === a.el) continue;
@@ -73,7 +98,9 @@ var MarasmoArrastrar = (function () {
       a.el.classList.remove('arrastrando');
       if (op.mantener) { tapar = true; setTimeout(function () { tapar = false; }, 400); }
       cont.classList.remove('ordenando');
+      quitarMarca();
       if (!a.el.isConnected) return;
+      if (a.vecino) { a.vecino.v.alRecibir(a.desde, a.vecino.hasta); return; }
       // Si el navegador corta el gesto, se queda donde lo dejó el dedo: es lo que se ve en pantalla.
       var hasta = items().indexOf(a.el);
       if (hasta >= 0 && hasta !== a.desde) op.alMover(a.desde, hasta);

@@ -77,7 +77,7 @@ h1 span { color: var(--accent); }
 }
 .head { padding: 8px 0 6px; color: var(--muted); font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; }
 .head span:nth-child(2) { text-align: center; letter-spacing: 0; font-size: 0.62rem; }
-.head .ctrl-space { width: 8.2rem; }
+.head .ctrl-space { width: 4.2rem; }
 .row { padding: 6px 0; border-top: 1px dashed var(--line); }
 .num { grid-area: num; font: 800 1.05rem var(--font-display); color: var(--accent); text-align: center; font-variant-numeric: tabular-nums; }
 .c-check { grid-area: check; display: flex; justify-content: center; }
@@ -87,7 +87,7 @@ h1 span { color: var(--accent); }
 .c-tarea { grid-area: tarea; } .c-hora { grid-area: hora; } .c-tiempo { grid-area: tiempo; }
 .c-enlace { grid-area: enlace; display: flex; gap: 6px; min-width: 0; }
 .c-enlace input { flex: 1; min-width: 0; }
-.ctrl { grid-area: ctrl; display: flex; gap: 2px; width: 8.2rem; justify-content: flex-end; }
+.ctrl { grid-area: ctrl; display: flex; gap: 2px; width: 4.2rem; justify-content: flex-end; }
 
 input, textarea {
   font: inherit; color: var(--ink); background: var(--bg);
@@ -307,6 +307,14 @@ input.tx-titulo { font: 800 clamp(1.35rem, 3.4vw, 1.8rem)/1.2 var(--font-display
 .pestana-edit { flex: none; align-self: center; width: auto; min-width: 7ch; margin: 2px 4px; padding: 6px 10px; font: 700 1rem var(--font-display, inherit); color: var(--ink); background: var(--surface); border: 2px solid var(--accent); border-radius: 6px; }
 .pestana-edit:focus { outline: none; }
 
+
+.quick-row.done input[type="text"] { text-decoration: line-through; color: var(--muted); }
+.quick-row .c-check { grid-area: auto; }
+
+
+.marca-destino { height: 0; border-top: 3px solid var(--accent); border-radius: 2px; margin: -2px 0 -1px; }
+#rows.recibe { outline: 2px dashed var(--accent); outline-offset: 4px; border-radius: 6px; }
+
 </style>
 </head>
 <body>
@@ -399,7 +407,7 @@ input.tx-titulo { font: 800 clamp(1.35rem, 3.4vw, 1.8rem)/1.2 var(--font-display
   var uid = function () { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); };
   var blankRow = function () { return { id: uid(), hecho: false, tarea: "", hora: "", tiempo: "", enlace: "" }; };
   var blankTab = function () { return { rows: [blankRow(), blankRow(), blankRow(), blankRow(), blankRow()] }; };
-  var blankQuick = function () { return { id: uid(), texto: "" }; };
+  var blankQuick = function () { return { id: uid(), texto: "", hecho: false }; };
   function apBlank() { return { id: uid(), tema: "", cliente: "", email: "", fecha: "", entregado: false, facturado: false, cobrado: false }; }
 
   var state = {}, dirty = {}, saving = {}, queued = {}, timers = {};
@@ -453,7 +461,7 @@ input.tx-titulo { font: 800 clamp(1.35rem, 3.4vw, 1.8rem)/1.2 var(--font-display
       notas: typeof (d && d.notas) === "string" ? d.notas : "",
       aviso: typeof (d && d.aviso) === "string" ? d.aviso : "",
       rapidas: items.map(function (q) {
-        return { id: String((q && q.id) || uid()), texto: typeof (q && q.texto) === "string" ? q.texto : "" };
+        return { id: String((q && q.id) || uid()), texto: typeof (q && q.texto) === "string" ? q.texto : "", hecho: !!(q && q.hecho) };
       })
     };
   }
@@ -613,8 +621,6 @@ input.tx-titulo { font: 800 clamp(1.35rem, 3.4vw, 1.8rem)/1.2 var(--font-display
         var link = field(row, "enlace", "Enlace"); syncLink(link, row); el.appendChild(link);
         var ctrl = document.createElement("div"); ctrl.className = "ctrl";
         ctrl.appendChild(MarasmoArrastrar.asa("Arrastrar fila " + (i + 1)));
-        ctrl.appendChild(iconBtn("Subir fila " + (i + 1), "↑", "", i === 0, function () { if (swap(rows, i, -1)) { touch(active); renderRows(); } }));
-        ctrl.appendChild(iconBtn("Bajar fila " + (i + 1), "↓", "", i === rows.length - 1, function () { if (swap(rows, i, 1)) { touch(active); renderRows(); } }));
         ctrl.appendChild(iconBtn("Quitar fila " + (i + 1), "✕", "del", false, function () { rows.splice(i, 1); touch(active); renderRows(); }));
         el.appendChild(ctrl);
         box.appendChild(el);
@@ -627,16 +633,21 @@ input.tx-titulo { font: 800 clamp(1.35rem, 3.4vw, 1.8rem)/1.2 var(--font-display
     keepFocus(box, function () {
       box.textContent = "";
       items.forEach(function (q, i) {
-        var el = document.createElement("div"); el.className = "quick-row";
-        var dot = document.createElement("span"); dot.className = "bullet"; dot.setAttribute("aria-hidden", "true"); dot.textContent = "›";
+        var el = document.createElement("div"); el.className = "quick-row" + (q.hecho ? " done" : "");
+        var dot = document.createElement("div"); dot.className = "c-check";
+        var cb = document.createElement("input");
+        cb.type = "checkbox"; cb.id = "rapida-" + q.id + "-hecho"; cb.checked = !!q.hecho;
+        cb.title = "Marcar como hecha"; cb.setAttribute("aria-label", "Tarea rápida " + (i + 1) + " hecha");
+        cb.addEventListener("change", function () { q.hecho = cb.checked; el.classList.toggle("done", q.hecho); touch("comun"); });
+        dot.appendChild(cb);
         var inp = document.createElement("input");
         inp.type = "text"; inp.id = "rapida-" + q.id; inp.value = q.texto; inp.autocomplete = "off";
         inp.placeholder = "Tarea rápida"; inp.setAttribute("aria-label", "Tarea rápida " + (i + 1));
         inp.addEventListener("input", function () { q.texto = inp.value; touch("comun"); });
         var ctrl = document.createElement("div"); ctrl.className = "ctrl";
-        ctrl.appendChild(MarasmoArrastrar.asa("Arrastrar tarea rápida " + (i + 1)));
-        ctrl.appendChild(iconBtn("Subir tarea rápida " + (i + 1), "↑", "", i === 0, function () { if (swap(items, i, -1)) { touch("comun"); renderQuick(); } }));
-        ctrl.appendChild(iconBtn("Bajar tarea rápida " + (i + 1), "↓", "", i === items.length - 1, function () { if (swap(items, i, 1)) { touch("comun"); renderQuick(); } }));
+        var asaQ = MarasmoArrastrar.asa("Arrastrar tarea rápida " + (i + 1));
+        asaQ.title = "Arrastra para moverla; súbela a la lista de tareas para convertirla en tarea";
+        ctrl.appendChild(asaQ);
         ctrl.appendChild(iconBtn("Quitar tarea rápida " + (i + 1), "✕", "del", false, function () { items.splice(i, 1); touch("comun"); renderQuick(); }));
         el.appendChild(dot); el.appendChild(inp); el.appendChild(ctrl);
         box.appendChild(el);
@@ -658,7 +669,7 @@ input.tx-titulo { font: 800 clamp(1.35rem, 3.4vw, 1.8rem)/1.2 var(--font-display
       b.addEventListener("click", function () { confirming = true; notice = ""; renderNewDay(); });
       box.appendChild(b);
       var p = document.createElement("p");
-      p.textContent = notice || "Desmarca las tareas hechas y vacía Hora, Tiempo y Enlace de " + label + ". Las tareas, las tareas rápidas y las notas se quedan.";
+      p.textContent = notice || "Desmarca las tareas hechas (también las rápidas) y vacía Hora, Tiempo y Enlace de " + label + ". Las tareas, las tareas rápidas y las notas se quedan.";
       box.appendChild(p);
       return;
     }
@@ -666,6 +677,9 @@ input.tx-titulo { font: 800 clamp(1.35rem, 3.4vw, 1.8rem)/1.2 var(--font-display
     yes.type = "button"; yes.className = "btn-sun"; yes.id = "brand-new-day-yes"; yes.textContent = "Sí, empezar el día";
     yes.addEventListener("click", function () {
       state[active].rows.forEach(function (r) { r.hecho = false; r.hora = ""; r.tiempo = ""; r.enlace = ""; });
+      var habiaRapidas = state.comun.rapidas.some(function (q) { return q.hecho; });
+      state.comun.rapidas.forEach(function (q) { q.hecho = false; });
+      if (habiaRapidas) { touch("comun"); renderQuick(); }
       confirming = false; notice = "Día nuevo en " + label + ". Tareas y notas conservadas.";
       touch(active); renderAll();
     });
@@ -673,7 +687,7 @@ input.tx-titulo { font: 800 clamp(1.35rem, 3.4vw, 1.8rem)/1.2 var(--font-display
     no.type = "button"; no.className = "btn-plain"; no.id = "brand-new-day-no"; no.textContent = "Cancelar";
     no.addEventListener("click", function () { confirming = false; renderNewDay(); });
     var q = document.createElement("p");
-    q.textContent = "¿Desmarcar las tareas y borrar Hora, Tiempo y Enlace de " + label + "?";
+    q.textContent = "¿Desmarcar las tareas (también las rápidas) y borrar Hora, Tiempo y Enlace de " + label + "?";
     box.appendChild(q); box.appendChild(yes); box.appendChild(no);
   }
 
@@ -707,7 +721,15 @@ input.tx-titulo { font: 800 clamp(1.35rem, 3.4vw, 1.8rem)/1.2 var(--font-display
   } });
   MarasmoArrastrar($("quick-rows"), { item: ".quick-row", asa: ".asa", alMover: function (d, h) {
     MarasmoArrastrar.mueve(state.comun.rapidas, d, h); touch("comun"); renderQuick();
-  } });
+  }, vecinos: [{
+    // Soltar una tarea rápida en la lista de arriba la convierte en tarea de la pestaña abierta.
+    cont: $("rows"), item: ".row", alRecibir: function (d, h) {
+      var q = state.comun.rapidas.splice(d, 1)[0]; if (!q) return;
+      var row = blankRow(); row.tarea = q.texto; row.hecho = !!q.hecho;
+      state[active].rows.splice(h, 0, row);
+      touch("comun"); touch(active); renderQuick(); renderRows();
+    }
+  }] });
   MarasmoArrastrar($("ap-rows"), { item: ".card", asa: ".asa", alMover: function (d, h) {
     MarasmoArrastrar.mueve(state.autonomo.rows, d, h); touch("autonomo"); renderAp();
   } });
