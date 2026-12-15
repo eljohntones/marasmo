@@ -319,7 +319,6 @@ fieldset:disabled .asa { visibility: hidden; }
     <nav class="tabs" role="tablist" aria-label="Secciones">
       <button class="tab" role="tab" id="tab-compra" data-tab="compra" aria-controls="panel-compra">La compra <span class="badge" id="badge-compra"></span></button>
       <button class="tab" role="tab" id="tab-galenos" data-tab="galenos" aria-controls="panel-galenos">Los galenos <span class="badge" id="badge-galenos"></span></button>
-      <button class="tab" role="tab" id="tab-agenda" data-tab="agenda" aria-controls="panel-agenda">Agenda <span class="badge" id="badge-agenda"></span></button>
       <button class="tab" role="tab" id="tab-menu" data-tab="menu" aria-controls="panel-menu">Menú semanal</button>
       <button class="tab" role="tab" id="tab-telefonos" data-tab="telefonos" aria-controls="panel-telefonos">Teléfonos útiles</button>
       <button class="tab" role="tab" id="tab-notas" data-tab="notas" aria-controls="panel-notas">Notas</button>
@@ -366,18 +365,6 @@ fieldset:disabled .asa { visibility: hidden; }
         <p class="vacio hoja" id="citas-vacia" hidden>No hay citas apuntadas. Pulsa «Nueva cita» para añadir la primera.</p>
       </section>
 
-      <section class="panel" id="panel-agenda" role="tabpanel" aria-labelledby="tab-agenda" hidden>
-        <div class="panel-head">
-          <div>
-            <h2>Agenda</h2>
-            <p class="sub" id="agenda-resumen">Cargando la agenda…</p>
-          </div>
-          <button class="btn primary" id="btn-plan" type="button">+ Nuevo plan</button>
-        </div>
-        <ul class="citas" id="lista-agenda"></ul>
-        <p class="vacio hoja" id="agenda-vacia" hidden>No hay nada en la agenda. Pulsa «Nuevo plan» para apuntar cumpleaños, reuniones, viajes o recados.</p>
-      </section>
-
       <section class="panel" id="panel-menu" role="tabpanel" aria-labelledby="tab-menu" hidden>
         <div class="panel-head">
           <div>
@@ -411,7 +398,7 @@ fieldset:disabled .asa { visibility: hidden; }
         <div>
           <label class="etiqueta" for="personas">Quién sale en citas y agenda</label>
           <input type="text" id="personas" autocomplete="off" placeholder="Nombres separados por comas">
-          <p class="ayuda">Aparecen como filtro en «Los galenos» y como opción en «Agenda». Se guardan con tus datos, no en el código.</p>
+          <p class="ayuda">Aparecen como filtro en «Los galenos» y como opción en la Agenda de Trabajo. Se guardan con tus datos, no en el código.</p>
         </div>
         <div>
           <label class="etiqueta" for="notas-general">Notas de casa</label>
@@ -561,7 +548,7 @@ fieldset:disabled .asa { visibility: hidden; }
     if (!PACIENTES.includes(filtro)) filtro = "";
     pintarFiltro();
     listaCitas.textContent = ""; nodosCitas.clear(); ordenCitas = [];
-    listaAg.textContent = ""; nodosAg.clear(); ordenAg = [];
+    if (listaAg) { listaAg.textContent = ""; nodosAg.clear(); ordenAg = []; }
     pintarCitas(); pintarAgenda();
   }
 
@@ -934,6 +921,7 @@ fieldset:disabled .asa { visibility: hidden; }
   }
   let ordenAg = [];
   function pintarAgenda() {
+    if (!listaAg) return; // la Agenda vive ahora en Curródromo (Trabajo)
     const hoy = hoyStr();
     const todos = [...state.agenda.values()];
     const hora = (e) => e.hora || "";
@@ -964,8 +952,8 @@ fieldset:disabled .asa { visibility: hidden; }
       : `${proximos.length} ${proximos.length === 1 ? "plan próximo" : "planes próximos"}` + (semana ? `, ${semana} esta semana` : "");
     $("#badge-agenda").textContent = loaded.agenda && semana ? semana : "";
   }
-  listaAg.addEventListener("focusout", () => setTimeout(() => { if (!listaAg.contains(document.activeElement)) pintarAgenda(); }, 0));
-  $("#btn-plan").addEventListener("click", () => {
+  if (listaAg) listaAg.addEventListener("focusout", () => setTimeout(() => { if (!listaAg.contains(document.activeElement)) pintarAgenda(); }, 0));
+  if ($("#btn-plan")) $("#btn-plan").addEventListener("click", () => {
     const id = nuevoId();
     editar("agenda", id, { titulo: "", dia: "", hora: "", nota: "", quien: "", creada: Date.now() });
     pintarAgenda();
@@ -982,7 +970,7 @@ fieldset:disabled .asa { visibility: hidden; }
   }
 
   /* ---------- Pestañas ---------- */
-  const TABS = ["compra", "galenos", "agenda", "menu", "telefonos", "notas"];
+  const TABS = ["compra", "galenos", "menu", "telefonos", "notas"];
   const barraTabs = document.querySelector(".tabs");
   // Cada pestaña lleva su nombre en un <span> aparte (el resto es el contador).
   const nombresBase = {};

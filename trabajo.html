@@ -315,6 +315,31 @@ input.tx-titulo { font: 800 clamp(1.35rem, 3.4vw, 1.8rem)/1.2 var(--font-display
 .marca-destino { height: 0; border-top: 3px solid var(--accent); border-radius: 2px; margin: -2px 0 -1px; }
 #rows.recibe { outline: 2px dashed var(--accent); outline-offset: 4px; border-radius: 6px; }
 
+
+/* Agenda */
+.ag-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-bottom: 10px; }
+.ag-head p { margin: 0; color: var(--muted); }
+.ag-nuevo { font: 600 0.95rem var(--font-body); color: var(--accent-ink); background: var(--accent); border: 0; border-radius: 999px; padding: 9px 18px; cursor: pointer; }
+#ag-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ag-sep { display: flex; align-items: center; gap: 10px; padding: 10px 2px 0; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.ag-sep::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.ag-sep.hoy { color: var(--accent); }
+.ag-sep.hoy::after { background: var(--accent); }
+.ag-item { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px 12px; display: grid; gap: 8px; }
+.ag-item.pasada { opacity: 0.65; }
+.ag-top { display: flex; align-items: center; gap: 8px; }
+.ag-top input { flex: 1; font-weight: 600; font-size: 1rem; }
+.ag-borrar { flex: none; font: 600 0.85rem var(--font-body); background: none; color: var(--muted); border: 1px solid transparent; border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+.ag-borrar:hover { color: var(--danger); border-color: var(--line); }
+.ag-borrar.seguro { background: var(--danger); color: var(--surface); }
+.ag-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ag-grid label { display: grid; gap: 3px; min-width: 0; font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.ag-grid input, .ag-grid select { text-transform: none; letter-spacing: 0; font-weight: 400; }
+.ag-grid select { font: inherit; font-size: 15px; font-weight: 400; color: var(--ink); background: var(--bg); border: 1px solid transparent; border-radius: 4px; padding: 8px 10px; min-height: 40px; width: 100%; }
+.ag-nota { grid-column: 1 / -1; }
+.ag-vacio { color: var(--muted); }
+@media (min-width: 700px) { .ag-grid { grid-template-columns: 10rem 7.4rem minmax(0, 1fr) 10rem; } .ag-nota { grid-column: auto; } }
+
 </style>
 </head>
 <body>
@@ -357,6 +382,15 @@ input.tx-titulo { font: 800 clamp(1.35rem, 3.4vw, 1.8rem)/1.2 var(--font-display
     </div>
   </section>
 
+  <section id="ag" role="tabpanel" aria-labelledby="tab-agenda" hidden>
+    <div class="ag-head">
+      <p id="ag-resumen">Cargando la agenda…</p>
+      <button class="ag-nuevo" id="ag-nuevo" type="button">+ Nuevo plan</button>
+    </div>
+    <ul id="ag-lista"></ul>
+    <p class="ag-vacio" id="ag-vacio" hidden>No hay nada en la agenda. Pulsa «Nuevo plan» para apuntar entrevistas, entregas, reuniones o recados.</p>
+  </section>
+
   <section id="tx" role="tabpanel" aria-labelledby="tab-textos" hidden></section>
 
   <section class="quick-wrap" id="quick-wrap" aria-labelledby="quick-title">
@@ -396,9 +430,10 @@ input.tx-titulo { font: 800 clamp(1.35rem, 3.4vw, 1.8rem)/1.2 var(--font-display
     { id: "media", label: "Media" },
     { id: "casa", label: "Casa" },
     { id: "autonomo", label: "Autónomo Paradise", bloques: true },
+    { id: "agenda", label: "Agenda", agenda: true },
     { id: "textos", label: "Textos", textos: true }
   ];
-  var LIST_TABS = TABS.filter(function (t) { return !t.bloques && !t.textos; });
+  var LIST_TABS = TABS.filter(function (t) { return !t.bloques && !t.textos && !t.agenda; });
   var textos = null;
   var FIELDS = ["tarea", "hora", "tiempo", "enlace"];
   var LS_KEY = "currodromo-local", LS_TAB = "currodromo-tab";
@@ -693,11 +728,127 @@ input.tx-titulo { font: 800 clamp(1.35rem, 3.4vw, 1.8rem)/1.2 var(--font-display
 
   function renderAll() {
     renderTabs();
-    var ap = active === "autonomo", tx = active === "textos";
-    ["sheet", "quick-wrap", "notes-wrap", "newday"].forEach(function (id) { $(id).hidden = ap || tx; });
+    var ap = active === "autonomo", tx = active === "textos", ag = active === "agenda";
+    ["sheet", "quick-wrap", "notes-wrap", "newday"].forEach(function (id) { $(id).hidden = ap || tx || ag; });
     $("ap").hidden = !ap;
     $("tx").hidden = !tx;
-    if (ap) { renderAp(); } else if (tx) { if (textos) textos.mostrar(); } else { renderRows(); renderNewDay(); }
+    $("ag").hidden = !ag;
+    if (ap) { renderAp(); } else if (tx) { if (textos) textos.mostrar(); } else if (ag) { renderAg(); } else { renderRows(); renderNewDay(); }
+  }
+
+  /* ---------- Agenda (la misma colección "agenda" que usaba El familiómetro) ---------- */
+  var AG = { col: null, items: {}, loaded: false, personas: ["Yo", "Pareja", "Peque"], timers: {} };
+  var agFmt = new Intl.DateTimeFormat("es-ES", { weekday: "short", day: "numeric", month: "short" });
+  function agDos(n) { return (n < 10 ? "0" : "") + n; }
+  function agIso(d) { return d.getFullYear() + "-" + agDos(d.getMonth() + 1) + "-" + agDos(d.getDate()); }
+  function agEtiqueta(dia) {
+    var p = dia.split("-").map(Number), f = agFmt.format(new Date(p[0], p[1] - 1, p[2])).replace(/\./g, "");
+    var manana = new Date(); manana.setDate(manana.getDate() + 1);
+    if (dia === agIso(new Date())) return "Hoy · " + f;
+    if (dia === agIso(manana)) return "Mañana · " + f;
+    return f;
+  }
+  function agGuardar(id) {
+    clearTimeout(AG.timers[id]); AG.timers[id] = null;
+    var it = AG.items[id]; if (!it || !AG.col) return;
+    setStatus("saving", "Guardando…");
+    AG.col.doc(id).set({ titulo: it.titulo || "", dia: it.dia || "", hora: it.hora || "", nota: it.nota || "", quien: it.quien || "", creada: it.creada || Date.now() })
+      .then(function () { setStatus("ok", "Guardado"); }, function () { setStatus("error", "No se pudo guardar"); });
+  }
+  function agEditar(id, campo, valor, espera) {
+    var it = AG.items[id]; if (!it) return;
+    it[campo] = valor;
+    clearTimeout(AG.timers[id]);
+    if (espera) AG.timers[id] = setTimeout(function () { agGuardar(id); }, espera); else agGuardar(id);
+  }
+  function agFila(it) {
+    var li = document.createElement("li"); li.className = "ag-item";
+    var hoy = agIso(new Date());
+    if (it.dia && it.dia < hoy) li.classList.add("pasada");
+    var top = document.createElement("div"); top.className = "ag-top";
+    var ti = document.createElement("input"); ti.type = "text"; ti.id = "ag-titulo-" + it.id; ti.value = it.titulo || "";
+    ti.placeholder = "Qué (p. ej. Entrevista, entrega, reunión)"; ti.setAttribute("aria-label", "Qué"); ti.autocomplete = "off";
+    ti.addEventListener("input", function () { agEditar(it.id, "titulo", ti.value, 600); });
+    var del = document.createElement("button"); del.type = "button"; del.className = "ag-borrar"; del.textContent = "Borrar";
+    var reloj = null;
+    del.addEventListener("click", function () {
+      if (!del.classList.contains("seguro")) {
+        del.classList.add("seguro"); del.textContent = "¿Seguro?";
+        reloj = setTimeout(function () { del.classList.remove("seguro"); del.textContent = "Borrar"; }, 3000);
+        return;
+      }
+      clearTimeout(reloj); clearTimeout(AG.timers[it.id]);
+      delete AG.items[it.id];
+      if (AG.col) AG.col.doc(it.id).delete().catch(function () { setStatus("error", "No se pudo borrar"); });
+      renderAg();
+    });
+    top.appendChild(ti); top.appendChild(del); li.appendChild(top);
+    var grid = document.createElement("div"); grid.className = "ag-grid";
+    function campo(etq, tipo, clave, extra) {
+      var l = document.createElement("label"); if (extra) l.className = extra;
+      l.appendChild(document.createTextNode(etq));
+      var inp = document.createElement("input"); inp.type = tipo; inp.id = "ag-" + clave + "-" + it.id; inp.value = it[clave] || "";
+      if (tipo === "text") { inp.autocomplete = "off"; inp.placeholder = "Lugar, qué llevar…"; }
+      inp.addEventListener(tipo === "text" ? "input" : "change", function () { agEditar(it.id, clave, inp.value, tipo === "text" ? 600 : 0); });
+      l.appendChild(inp); grid.appendChild(l);
+    }
+    campo("Día", "date", "dia"); campo("Hora", "time", "hora"); campo("Dónde / nota", "text", "nota", "ag-nota");
+    var lq = document.createElement("label"); lq.appendChild(document.createTextNode("Quién"));
+    var sel = document.createElement("select"); sel.id = "ag-quien-" + it.id;
+    var ops = [""].concat(["Todos"], AG.personas);
+    if (it.quien && ops.indexOf(it.quien) < 0) ops.push(it.quien);
+    ops.forEach(function (v) { var o = document.createElement("option"); o.value = v; o.textContent = v || "Elegir…"; sel.appendChild(o); });
+    sel.value = it.quien || "";
+    sel.addEventListener("change", function () { agEditar(it.id, "quien", sel.value, 0); });
+    lq.appendChild(sel); grid.appendChild(lq);
+    li.appendChild(grid);
+    return li;
+  }
+  function renderAg() {
+    var box = $("ag-lista");
+    if (box.contains(document.activeElement)) return; // no reordenar mientras se escribe
+    var hoy = agIso(new Date()), todos = Object.keys(AG.items).map(function (id) { var o = Object.assign({}, AG.items[id]); o.id = id; return o; });
+    var clave = function (e) { return (e.dia || "") + (e.hora || ""); };
+    var sin = todos.filter(function (e) { return !e.dia; }).sort(function (a, b) { return (b.creada || 0) - (a.creada || 0); });
+    var prox = todos.filter(function (e) { return e.dia && e.dia >= hoy; }).sort(function (a, b) { return clave(a).localeCompare(clave(b)); });
+    var pas = todos.filter(function (e) { return e.dia && e.dia < hoy; }).sort(function (a, b) { return clave(b).localeCompare(clave(a)); });
+    box.textContent = "";
+    function sep(texto, esHoy) { var s = document.createElement("li"); s.className = "ag-sep" + (esHoy ? " hoy" : ""); s.textContent = texto; box.appendChild(s); }
+    if (sin.length) { sep("Sin fecha"); sin.forEach(function (e) { box.appendChild(agFila(e)); }); }
+    var ult = null;
+    prox.forEach(function (e) { if (e.dia !== ult) { sep(agEtiqueta(e.dia), e.dia === hoy); ult = e.dia; } box.appendChild(agFila(e)); });
+    if (pas.length) { sep("Pasados"); pas.forEach(function (e) { box.appendChild(agFila(e)); }); }
+    var lim = new Date(); lim.setDate(lim.getDate() + 7);
+    var semana = prox.filter(function (e) { return e.dia <= agIso(lim); }).length;
+    $("ag-vacio").hidden = !AG.loaded || todos.length > 0;
+    $("ag-resumen").textContent = !AG.col ? "La agenda necesita conexión con tus datos." : !AG.loaded ? "Cargando la agenda…"
+      : !prox.length ? "Nada previsto"
+      : prox.length + (prox.length === 1 ? " plan próximo" : " planes próximos") + (semana ? ", " + semana + " esta semana" : "");
+  }
+  $("ag-lista").addEventListener("focusout", function () {
+    setTimeout(function () { if (!$("ag-lista").contains(document.activeElement) && active === "agenda") renderAg(); }, 0);
+  });
+  $("ag-nuevo").addEventListener("click", function () {
+    if (!AG.col) return;
+    var id = uid();
+    AG.items[id] = { titulo: "", dia: "", hora: "", nota: "", quien: "", creada: Date.now() };
+    agGuardar(id); renderAg();
+    var i = $("ag-titulo-" + id); if (i) i.focus();
+  });
+  function agIniciar(store) {
+    AG.col = store.collection("agenda");
+    AG.col.onSnapshot(function (s) {
+      var nuevo = {};
+      s.docs.forEach(function (d) { nuevo[d.id] = AG.timers[d.id] && AG.items[d.id] ? AG.items[d.id] : Object.assign({}, d.data()); });
+      AG.items = nuevo; AG.loaded = true;
+      if (active === "agenda") renderAg();
+    }, function () { setStatus("error", "Conexión perdida"); });
+    store.doc("notas/personas").onSnapshot(function (s) {
+      if (!s.exists) return;
+      var l = String((s.data() || {}).texto || "").split(",").map(function (x) { return x.trim(); }).filter(Boolean);
+      if (l.length) AG.personas = l.filter(function (x, i) { return l.indexOf(x) === i; }).slice(0, 12);
+      if (active === "agenda") renderAg();
+    }, function () {});
   }
 
   /* ---------- eventos fijos ---------- */
@@ -1007,12 +1158,13 @@ input.tx-titulo { font: 800 clamp(1.35rem, 3.4vw, 1.8rem)/1.2 var(--font-display
 
   function startDb(store) {
     db = store;
+    agIniciar(store);
     textos = MarasmoTextos($("tx"), { db: store, doc: document });
     if (active === "textos") textos.mostrar();
     setStatus("ok", "Guardado");
     watch("avisos", cleanAvisos, function () { renderAvisos(); renderAlerts(); });
     watch("comun", cleanComun, function () { renderFixed(); renderQuick(); renderNotes(); });
-    watch("pestanas", cleanPestanas, function () { renderTabs(); if (active !== "autonomo" && active !== "textos") renderNewDay(); });
+    watch("pestanas", cleanPestanas, function () { renderTabs(); if (LIST_TABS.some(function (x) { return x.id === active; })) renderNewDay(); });
     LIST_TABS.forEach(function (t) {
       watch(t.id, clean, function () { if (t.id === active) renderRows(); });
     });
