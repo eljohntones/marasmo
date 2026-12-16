@@ -8,6 +8,7 @@ Varias apps personales en una sola web que funciona en el móvil y en el ordenad
 | Familia | `familia.html` | El familiómetro: compra, citas médicas, agenda, menú semanal, teléfonos y notas |
 | Bebé | `bebe.html` | Diario del bebé: tareas, lactancia, peso y talla, pañales, sueño, salud |
 | Lecturas | `lecturas.html` | Lecturódromo: lista de lecturas (tipo, título, cómic, biblioteca, montaña), The Excel y notas |
+| Listas | `listas.html` | Listas propias (cada una, una pestaña que se crea, renombra, mueve y borra) con elementos que se tachan |
 | Magia | `magia.html` | Lista de trucos: título, enlace, estudiado y categoría (las categorías se pueden añadir, renombrar y quitar) |
 
 ## Regla de oro: este repositorio es público

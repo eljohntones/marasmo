@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Listas</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+/* Listas: un taco de hojas con pestañas. Cada pestaña es una lista que creas tú;
+   cada línea, un punto que se rellena al tacharla. Tinta sobre papel, con un ocre de lápiz. */
+:root {
+  --bg: #f5f2ec; --surface: #ffffff; --ink: #1f1b16; --muted: #6b6258; --line: #e2dbd0;
+  --accent: #a65a12; --accent-ink: #ffffff; --soft: #f6e9da; --danger: #b3261e;
+  --font-display: "Bricolage Grotesque", "Avenir Next", "Helvetica Neue", sans-serif;
+  --font-body: "Figtree", -apple-system, "Segoe UI", Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #16130f; --surface: #211c17; --ink: #f2ece4; --muted: #b3a798; --line: #3a322a;
+    --accent: #f0a35c; --accent-ink: #2a1605; --soft: #3a2a1a; --danger: #ff8a80;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #16130f; --surface: #211c17; --ink: #f2ece4; --muted: #b3a798; --line: #3a322a;
+  --accent: #f0a35c; --accent-ink: #2a1605; --soft: #3a2a1a; --danger: #ff8a80;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 var(--font-body); padding: 24px 16px 56px; }
+.wrap { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 20px; }
+h1 { font: 800 clamp(2rem, 6vw, 3rem)/1 var(--font-display); letter-spacing: -0.02em; margin: 0; }
+.status { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 0.9rem; }
+.status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.status[data-state="ok"]::before { background: #2f9e6a; }
+.status[data-state="saving"]::before { background: var(--accent); }
+.status[data-state="error"]::before { background: var(--danger); }
+.banner { background: var(--surface); border: 1px solid var(--accent); border-radius: 8px; padding: 10px 14px; font-size: 0.92rem; }
+
+.tabs-fila { display: flex; align-items: center; gap: 8px; border-bottom: 2px solid var(--line); }
+.tabs { flex: 1 1 0; min-width: 0; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; margin-bottom: -2px; }
+.tabs button { flex: none; white-space: nowrap; font: 500 1.05rem var(--font-display); color: var(--muted); background: none; border: 0;
+  border-bottom: 3px solid transparent; padding: 10px 16px; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.tabs button:hover { color: var(--ink); }
+.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); font-weight: 800; }
+.tabs button.arrastrando { outline: 2px dashed var(--accent); outline-offset: -2px; background: var(--surface); border-radius: 6px 6px 0 0; }
+.pestana-edit { flex: none; align-self: center; min-width: 8ch; margin: 2px 4px; padding: 6px 10px; font: 700 1rem var(--font-display); color: var(--ink); background: var(--surface); border: 2px solid var(--accent); border-radius: 6px; }
+.pestana-edit:focus { outline: none; }
+.nueva { flex: none; font: 600 0.92rem var(--font-body); color: var(--accent); background: none; border: 1px dashed var(--accent); border-radius: 999px; padding: 7px 14px; cursor: pointer; white-space: nowrap; margin-bottom: 4px; }
+.nueva:hover { background: var(--surface); }
+
+.panel { display: flex; flex-direction: column; gap: 12px; }
+.cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; }
+.cuenta { color: var(--muted); font-size: 0.95rem; }
+.cuenta b { color: var(--ink); font: 800 1.2rem var(--font-display); }
+.link { font: 600 0.88rem var(--font-body); color: var(--muted); background: none; border: 0; padding: 6px 4px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.link:hover { color: var(--accent); }
+
+.hoja { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 4px 10px; }
+.item { display: grid; grid-template-columns: 36px minmax(0, 1fr) 30px 32px; align-items: center; gap: 4px; padding: 3px 0; border-top: 1px dashed var(--line); }
+.item:first-child { border-top: 0; }
+.punto { position: relative; width: 36px; height: 40px; display: grid; place-items: center; cursor: pointer; }
+.punto input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.punto span { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--muted); display: grid; place-items: center; transition: background-color .15s, border-color .15s; }
+.punto span::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent-ink); opacity: 0; }
+.punto:hover span { border-color: var(--accent); }
+.punto input:checked + span { background: var(--accent); border-color: var(--accent); }
+.punto input:checked + span::after { opacity: 1; }
+.punto input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.item input[type="text"] { font: inherit; font-size: 16px; color: var(--ink); background: none; border: 1px solid transparent; border-radius: 6px; padding: 9px 8px; width: 100%; min-width: 0; }
+.item input[type="text"]:hover { border-color: var(--line); }
+.item input[type="text"]:focus { outline: none; border-color: var(--accent); background: var(--bg); }
+.item input[type="text"]::placeholder { color: var(--muted); opacity: .7; }
+.item.hecho input[type="text"] { text-decoration: line-through; color: var(--muted); }
+.asa { width: 30px; height: 34px; border: 0; border-radius: 6px; background: none; color: var(--muted); display: inline-grid; place-items: center; cursor: grab;
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.asa:hover { background: var(--bg); color: var(--ink); }
+.quitar { width: 32px; height: 32px; border: 0; border-radius: 6px; background: none; color: var(--muted); font-size: 0.95rem; cursor: pointer; }
+.quitar:hover { background: var(--bg); color: var(--danger); }
+.arrastrando { position: relative; z-index: 2; background: var(--surface); outline: 2px dashed var(--accent); outline-offset: 1px; border-radius: 8px; }
+.ordenando, .ordenando * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
+
+.add { align-self: flex-start; font: 600 0.95rem var(--font-body); color: var(--accent); background: none; border: 1px dashed var(--accent); border-radius: 6px; padding: 9px 16px; cursor: pointer; }
+.add:hover { background: var(--surface); }
+.vacio { color: var(--muted); margin: 10px 2px; }
+.pie { display: flex; justify-content: flex-end; }
+.borrar { font: 600 0.85rem var(--font-body); background: none; color: var(--muted); border: 1px solid transparent; border-radius: 999px; padding: 7px 14px; cursor: pointer; }
+.borrar:hover { color: var(--danger); border-color: var(--line); }
+.borrar.seguro { background: var(--danger); color: var(--surface); }
+.inicio { background: var(--surface); border: 1px dashed var(--line); border-radius: 10px; padding: 28px 20px; text-align: center; color: var(--muted); }
+.inicio b { display: block; color: var(--ink); font: 800 1.3rem var(--font-display); margin-bottom: 6px; }
+.inicio button { margin-top: 14px; font: 600 1rem var(--font-body); color: var(--accent-ink); background: var(--accent); border: 0; border-radius: 999px; padding: 11px 22px; cursor: pointer; }
+
+@media (max-width: 600px) {
+  body { padding: 18px 12px 48px; }
+  .tabs button { padding: 10px 12px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Listas</h1>
+    <span class="status" id="status" data-state="idle" role="status">Conectando…</span>
+  </header>
+  <div class="banner" id="banner" hidden></div>
+
+  <div class="tabs-fila" id="tabs-fila" hidden>
+    <nav class="tabs" id="tabs" role="tablist" aria-label="Tus listas"></nav>
+    <button class="nueva" id="nueva" type="button">+ Nueva lista</button>
+  </div>
+
+  <div class="inicio" id="inicio" hidden>
+    <b>Aún no tienes listas</b>
+    Crea una para lo que quieras: la compra del súper, regalos, pelis pendientes…
+    <div><button type="button" id="primera">+ Crear la primera lista</button></div>
+  </div>
+
+  <section id="panel" role="tabpanel" hidden class="panel">
+    <div class="cab">
+      <div class="cuenta" id="cuenta"></div>
+      <button class="link" id="limpiar" type="button">Quitar los tachados</button>
+    </div>
+    <div class="hoja"><div id="items"></div><p class="vacio" id="vacio" hidden>Lista vacía. Añade el primer elemento.</p></div>
+    <button class="add" id="add" type="button">+ Añadir</button>
+    <div class="pie"><button class="borrar" id="borrar" type="button">Borrar esta lista</button></div>
+  </section>
+</div>
+
+<script src="js/shim.js"></script>
+<script src="js/arrastrar.js"></script>
+<script>
+(function () {
+  var PATH = "listas/datos", LS_KEY = "listas-local", LS_TAB = "listas:abierta";
+  var $ = function (id) { return document.getElementById(id); };
+  var uid = function () { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); };
+  var lsGet = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  var lsSet = function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
+  var str = function (v) { return typeof v === "string" ? v : ""; };
+
+  var state = { listas: [] };
+  var db = null, activa = lsGet(LS_TAB) || "", dirty = false, saving = false, queued = false, timer = null, lastEdit = 0;
+
+  function limpiarDatos(d) {
+    var ls = Array.isArray(d && d.listas) ? d.listas : [];
+    return { listas: ls.map(function (l) {
+      var items = Array.isArray(l && l.items) ? l.items : [];
+      return { id: String((l && l.id) || uid()), nombre: str(l && l.nombre).slice(0, 40) || "Lista",
+        items: items.map(function (it) { return { id: String((it && it.id) || uid()), texto: str(it && it.texto), hecho: !!(it && it.hecho) }; }) };
+    }) };
+  }
+  var lista = function () { return state.listas.filter(function (l) { return l.id === activa; })[0] || null; };
+
+  /* ---------- guardado ---------- */
+  function setStatus(s, t) { var el = $("status"); el.dataset.state = s; el.textContent = t; }
+  function showBanner(t) { var b = $("banner"); b.textContent = t; b.hidden = !t; }
+  function touch() {
+    dirty = true; lastEdit = Date.now();
+    if (!db) { lsSet(LS_KEY, JSON.stringify(state)); dirty = false; return; }
+    setStatus("saving", "Guardando…");
+    clearTimeout(timer);
+    timer = setTimeout(function () { timer = null; save(); }, 500);
+  }
+  function save() {
+    if (saving) { queued = true; return; }
+    saving = true; queued = false;
+    db.doc(PATH).set(JSON.parse(JSON.stringify(state))).then(function () {
+      saving = false;
+      if (queued) return save();
+      if (timer) return;
+      dirty = false; setStatus("ok", "Guardado");
+    }, function (e) {
+      saving = false;
+      if (e && e.code === "unavailable") { setStatus("saving", "Reintentando…"); timer = setTimeout(function () { timer = null; save(); }, 3000); }
+      else { setStatus("error", "No se pudo guardar"); showBanner("Los cambios no se están guardando. Recarga la página."); }
+    });
+  }
+
+  /* ---------- pestañas = listas ---------- */
+  function renderTabs() {
+    var box = $("tabs"); box.textContent = "";
+    state.listas.forEach(function (l) {
+      var b = document.createElement("button");
+      b.type = "button"; b.id = "tab-" + l.id; b.dataset.id = l.id; b.textContent = l.nombre;
+      b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(l.id === activa)); b.setAttribute("aria-controls", "panel");
+      b.title = "Doble clic para cambiar el nombre; arrastra (en el móvil, mantén pulsada) para moverla";
+      b.addEventListener("click", function () { if (activa !== l.id) { abrir(l.id); } });
+      box.appendChild(b);
+    });
+  }
+  MarasmoArrastrar($("tabs"), { item: 'button[role="tab"]', mantener: 350, horizontal: true, alMover: function (d, h) {
+    MarasmoArrastrar.mueve(state.listas, d, h); touch(); renderTabs();
+  } });
+  MarasmoRenombrar($("tabs"), {
+    item: 'button[role="tab"]',
+    id: function (b) { return b.dataset.id; },
+    nombre: function (b) { return b.textContent; },
+    activa: function () { return $("tab-" + activa); },
+    alCambiar: function (id, v) {
+      var l = state.listas.filter(function (x) { return x.id === id; })[0]; if (!l) return;
+      l.nombre = (v || "Lista").slice(0, 40); touch(); renderTabs();
+    }
+  });
+  function abrir(id) { activa = id; lsSet(LS_TAB, id); borrarListo(false); render(); }
+  function nueva() {
+    var n = state.listas.length + 1, nombre = "Lista " + n;
+    while (state.listas.some(function (l) { return l.nombre === nombre; })) nombre = "Lista " + (++n);
+    var l = { id: uid(), nombre: nombre, items: [{ id: uid(), texto: "", hecho: false }] };
+    state.listas.push(l); touch(); abrir(l.id);
+    // Pide el nombre directamente.
+    setTimeout(function () { var r = $("tabs").__renombrar; if (r) r.editar($("tab-" + l.id)); }, 0);
+  }
+  $("nueva").addEventListener("click", nueva);
+  $("primera").addEventListener("click", nueva);
+
+  /* ---------- elementos ---------- */
+  function keepFocus(fn) {
+    var f = document.activeElement, fid = f && f.id && $("items").contains(f) ? f.id : "", pos = null;
+    try { pos = fid ? f.selectionStart : null; } catch (e) {}
+    fn();
+    if (fid) { var g = $(fid); if (g) { g.focus(); try { if (pos !== null) g.setSelectionRange(pos, pos); } catch (e) {} } }
+  }
+  function enfocar(id) { var i = $("txt-" + id); if (i) i.focus(); }
+  function anadir(tras) {
+    var l = lista(); if (!l) return;
+    var it = { id: uid(), texto: "", hecho: false }, i = tras ? l.items.findIndex(function (x) { return x.id === tras; }) : -1;
+    if (i < 0) l.items.push(it); else l.items.splice(i + 1, 0, it);
+    touch(); renderItems(); enfocar(it.id);
+  }
+  function renderItems() {
+    var l = lista(), box = $("items");
+    keepFocus(function () {
+      box.textContent = "";
+      (l ? l.items : []).forEach(function (it, i) {
+        var row = document.createElement("div"); row.className = "item" + (it.hecho ? " hecho" : ""); row.dataset.id = it.id;
+        var p = document.createElement("label"); p.className = "punto"; p.title = "Tachar";
+        var cb = document.createElement("input"); cb.type = "checkbox"; cb.id = "chk-" + it.id; cb.checked = it.hecho;
+        cb.setAttribute("aria-label", "Tachar «" + (it.texto || "elemento " + (i + 1)) + "»");
+        cb.addEventListener("change", function () { it.hecho = cb.checked; row.classList.toggle("hecho", it.hecho); touch(); cuenta(); });
+        p.appendChild(cb); p.appendChild(document.createElement("span"));
+        var tx = document.createElement("input"); tx.type = "text"; tx.id = "txt-" + it.id; tx.value = it.texto;
+        tx.placeholder = "Nombre"; tx.autocomplete = "off"; tx.setAttribute("aria-label", "Elemento " + (i + 1));
+        tx.addEventListener("input", function () { it.texto = tx.value; touch(); cuenta(); });
+        tx.addEventListener("keydown", function (e) {
+          if (e.key === "Enter") { e.preventDefault(); anadir(it.id); }
+          else if (e.key === "Backspace" && !tx.value && l.items.length > 1) {
+            e.preventDefault();
+            var k = l.items.indexOf(it), prev = l.items[k - 1] || l.items[k + 1];
+            l.items.splice(k, 1); touch(); renderItems(); if (prev) enfocar(prev.id);
+          }
+        });
+        var asa = MarasmoArrastrar.asa("Arrastrar «" + (it.texto || "elemento") + "»");
+        var q = document.createElement("button"); q.type = "button"; q.className = "quitar"; q.textContent = "✕";
+        q.title = "Quitar"; q.setAttribute("aria-label", "Quitar «" + (it.texto || "elemento " + (i + 1)) + "»");
+        q.addEventListener("click", function () { l.items.splice(l.items.indexOf(it), 1); touch(); renderItems(); });
+        row.appendChild(p); row.appendChild(tx); row.appendChild(asa); row.appendChild(q);
+        box.appendChild(row);
+      });
+    });
+    $("vacio").hidden = !!(l && l.items.length);
+    cuenta();
+  }
+  MarasmoArrastrar($("items"), { item: ".item", asa: ".asa", alMover: function (d, h) {
+    var l = lista(); if (!l) return;
+    MarasmoArrastrar.mueve(l.items, d, h); touch(); renderItems();
+  } });
+  function cuenta() {
+    var l = lista(); if (!l) { $("cuenta").textContent = ""; return; }
+    var llenos = l.items.filter(function (x) { return x.texto.trim() || x.hecho; }), hechos = llenos.filter(function (x) { return x.hecho; }).length;
+    $("cuenta").innerHTML = llenos.length ? "<b>" + hechos + "</b> de <b>" + llenos.length + "</b> tachados" : "Sin elementos todavía";
+    $("limpiar").hidden = !hechos;
+  }
+  $("add").addEventListener("click", function () { anadir(null); });
+  $("limpiar").addEventListener("click", function () {
+    var l = lista(); if (!l) return;
+    l.items = l.items.filter(function (x) { return !x.hecho; });
+    if (!l.items.length) l.items.push({ id: uid(), texto: "", hecho: false });
+    touch(); renderItems();
+  });
+
+  /* ---------- borrar una lista (en dos pasos) ---------- */
+  var relojBorrar = null;
+  function borrarListo(si) {
+    var b = $("borrar"); clearTimeout(relojBorrar);
+    b.classList.toggle("seguro", si);
+    b.textContent = si ? "¿Seguro? Pulsa otra vez para borrarla" : "Borrar esta lista";
+    if (si) relojBorrar = setTimeout(function () { borrarListo(false); }, 3500);
+  }
+  $("borrar").addEventListener("click", function () {
+    if (!$("borrar").classList.contains("seguro")) return borrarListo(true);
+    borrarListo(false);
+    var i = state.listas.findIndex(function (l) { return l.id === activa; });
+    if (i < 0) return;
+    state.listas.splice(i, 1);
+    var sig = state.listas[i] || state.listas[i - 1];
+    activa = sig ? sig.id : ""; lsSet(LS_TAB, activa);
+    touch(); render();
+  });
+
+  function render() {
+    if (!lista() && state.listas.length) activa = state.listas[0].id;
+    var hay = state.listas.length > 0;
+    $("tabs-fila").hidden = !hay; $("panel").hidden = !hay; $("inicio").hidden = hay;
+    renderTabs();
+    if (hay) { $("panel").setAttribute("aria-labelledby", "tab-" + activa); renderItems(); }
+  }
+  render();
+
+  /* ---------- conexión ---------- */
+  function startLocal() {
+    try { var s = JSON.parse(lsGet(LS_KEY) || "null"); if (s) state = limpiarDatos(s); } catch (e) {}
+    setStatus("error", "Solo en este navegador"); render();
+  }
+  function startDb(store) {
+    db = store; setStatus("ok", "Guardado");
+    db.doc(PATH).onSnapshot(function (snap) {
+      if (!snap.exists || (snap.metadata && snap.metadata.hasPendingWrites) || dirty) return;
+      if (Date.now() - lastEdit < 4000) return;
+      var inc = limpiarDatos(snap.data());
+      if (JSON.stringify(inc) === JSON.stringify(state)) return;
+      if (document.activeElement && document.activeElement.classList.contains("pestana-edit")) return;
+      state = inc; render();
+    }, function () { setStatus("error", "Conexión perdida"); showBanner("Se ha perdido la conexión. Recarga la página para volver a sincronizar."); });
+  }
+  if (window.claude && typeof window.claude.use === "function") {
+    window.claude.use("db").then(function (s) { if (s) startDb(s); else startLocal(); }, startLocal);
+  } else startLocal();
+})();
+</script>
+</body>
+</html>
