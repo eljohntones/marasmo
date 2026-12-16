@@ -340,6 +340,19 @@ input.tx-titulo { font: 800 clamp(1.35rem, 3.4vw, 1.8rem)/1.2 var(--font-display
 .ag-vacio { color: var(--muted); }
 @media (min-width: 700px) { .ag-grid { grid-template-columns: 10rem 7.4rem minmax(0, 1fr) 10rem; } .ag-nota { grid-column: auto; } }
 
+
+/* Brand New Day junto a las pestañas */
+.tabs-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; border-bottom: 2px solid var(--line); }
+.tabs-fila .tabs { flex: 1 1 0; min-width: 0; border-bottom: 0; margin-bottom: -2px; }
+.tabs-fila .newday { flex: none; flex-wrap: nowrap; gap: 8px 10px; padding: 4px 0; }
+.tabs-fila .newday .btn-sun { font-size: 0.95rem; padding: 8px 16px; white-space: nowrap; }
+.tabs-fila .newday .btn-plain { font-size: 0.88rem; padding: 7px 14px; white-space: nowrap; }
+.tabs-fila .newday p { font-size: 0.85rem; max-width: 22rem; }
+.tabs-fila .newday.preguntando { flex: 1 1 100%; flex-wrap: wrap; justify-content: flex-end; padding-bottom: 8px; }
+@media (max-width: 600px) {
+  .tabs-fila .newday:not(.preguntando) p { display: none; }
+}
+
 </style>
 </head>
 <body>
@@ -357,7 +370,10 @@ input.tx-titulo { font: 800 clamp(1.35rem, 3.4vw, 1.8rem)/1.2 var(--font-display
 
   <div class="alerts" id="alerts" hidden></div>
 
-  <div class="tabs" role="tablist" id="tabs"></div>
+  <div class="tabs-fila">
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <section class="newday" id="newday" aria-label="Brand New Day"></section>
+  </div>
 
   <section class="sheet" id="sheet" role="tabpanel">
     <div class="head" aria-hidden="true">
@@ -410,7 +426,6 @@ input.tx-titulo { font: 800 clamp(1.35rem, 3.4vw, 1.8rem)/1.2 var(--font-display
     <textarea id="notas" placeholder="Apuntes del día, recados, cosas que no caben en una fila…"></textarea>
   </section>
 
-  <section class="newday" id="newday"></section>
 
   <details class="avisos" id="avisos">
     <summary>Avisos del mes</summary>
@@ -701,11 +716,15 @@ input.tx-titulo { font: 800 clamp(1.35rem, 3.4vw, 1.8rem)/1.2 var(--font-display
     if (!confirming) {
       var b = document.createElement("button");
       b.type = "button"; b.className = "btn-sun"; b.id = "brand-new-day"; b.textContent = "Brand New Day!";
+      b.title = "Desmarca las tareas hechas (también las rápidas) y vacía Hora, Tiempo y Enlace de " + label + ". Las tareas, las tareas rápidas y las notas se quedan.";
       b.addEventListener("click", function () { confirming = true; notice = ""; renderNewDay(); });
+      box.classList.remove("preguntando");
+      if (notice) {
+        var p = document.createElement("p"); p.textContent = notice; box.appendChild(p);
+        clearTimeout(renderNewDay.reloj);
+        renderNewDay.reloj = setTimeout(function () { notice = ""; if (!confirming) renderNewDay(); }, 4000);
+      }
       box.appendChild(b);
-      var p = document.createElement("p");
-      p.textContent = notice || "Desmarca las tareas hechas (también las rápidas) y vacía Hora, Tiempo y Enlace de " + label + ". Las tareas, las tareas rápidas y las notas se quedan.";
-      box.appendChild(p);
       return;
     }
     var yes = document.createElement("button");
@@ -715,7 +734,7 @@ input.tx-titulo { font: 800 clamp(1.35rem, 3.4vw, 1.8rem)/1.2 var(--font-display
       var habiaRapidas = state.comun.rapidas.some(function (q) { return q.hecho; });
       state.comun.rapidas.forEach(function (q) { q.hecho = false; });
       if (habiaRapidas) { touch("comun"); renderQuick(); }
-      confirming = false; notice = "Día nuevo en " + label + ". Tareas y notas conservadas.";
+      confirming = false; notice = "Día nuevo en " + label + ".";
       touch(active); renderAll();
     });
     var no = document.createElement("button");
@@ -723,6 +742,7 @@ input.tx-titulo { font: 800 clamp(1.35rem, 3.4vw, 1.8rem)/1.2 var(--font-display
     no.addEventListener("click", function () { confirming = false; renderNewDay(); });
     var q = document.createElement("p");
     q.textContent = "¿Desmarcar las tareas (también las rápidas) y borrar Hora, Tiempo y Enlace de " + label + "?";
+    box.classList.add("preguntando");
     box.appendChild(q); box.appendChild(yes); box.appendChild(no);
   }
 

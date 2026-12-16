@@ -271,6 +271,14 @@
   .pestana-edit{align-self:flex-start;margin:-4px 0 5px;padding:4px 8px;font:inherit;font-weight:600;color:var(--ink);background:var(--paper-2);border:2px solid var(--azul);border-radius:6px}
   .pestana-edit:focus{outline:none}
 
+
+  /* Brand New Day junto a las pestañas */
+  .pestanas-fila{display:flex;align-items:flex-end;gap:12px;margin:20px 0 26px;border-bottom:1px solid var(--ink-12)}
+  .pestanas-fila nav{flex:1 1 0;min-width:0;margin:0;border-bottom:0;overflow-x:auto;scrollbar-width:none}
+  .pestanas-fila nav button{flex:none;white-space:nowrap}
+  @media (max-width:480px){.pestanas-fila{gap:8px}.pestanas-fila nav{gap:14px}.pestanas-fila .nuevodia{padding:7px 12px;font-size:14px}}
+  .pestanas-fila .nuevodia{display:inline-block;flex:none;width:auto;margin:0 0 7px;padding:8px 16px;border-radius:999px;font-size:15px;white-space:nowrap}
+
 </style>
 </head>
 <body>
@@ -280,11 +288,14 @@
     <p>A sorbitos</p>
   </header>
 
+  <div class="pestanas-fila">
   <nav role="tablist">
     <button role="tab" id="tab-lista" aria-selected="true" aria-controls="panel-lista">Lista</button>
     <button role="tab" id="tab-excel" aria-selected="false" aria-controls="panel-excel">The Excel</button>
     <button role="tab" id="tab-notas" aria-selected="false" aria-controls="panel-notas">Notas</button>
   </nav>
+  <button class="nuevodia" id="nuevodia" type="button" title="Desmarca las casillas de Montaña de la lista">Brand New Day</button>
+  </div>
 
   <div id="panel-lista" role="tabpanel" aria-labelledby="tab-lista">
     <section class="bloque">
@@ -295,7 +306,6 @@
 
 
 
-    <button class="nuevodia" id="nuevodia">Brand New Day</button>
 
     <div class="copias">
       <button type="button" id="exportar">Exportar copia</button>
