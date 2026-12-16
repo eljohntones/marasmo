@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}</style>
-<title>Diario del bebé</title>
+<title>El pussy que mama</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap">
@@ -217,7 +217,7 @@ svg.plot text { fill: var(--muted); font-size: 11px; font-family: var(--sans); f
 <body>
 
 <header class="top">
-  <h1>Diario del bebé</h1>
+  <h1>El pussy que mama</h1>
   <span class="chip" id="chip" data-state="idle" role="status">Cargando</span>
 </header>
 
@@ -601,8 +601,42 @@ svg.plot text { fill: var(--muted); font-size: 11px; font-family: var(--sans); f
     return '<h2>Tareas varias</h2><p class="sub">Bloc de notas · se guarda solo</p>' +
       '<div class="card"><label for="notas">Notas sueltas</label>' +
       '<textarea id="notas" rows="16" placeholder="Lo que no cabe en las otras pestañas: la marca de crema que va bien, ' +
-      'lo que hay que preguntar en la próxima revisión, la lista de la compra...">' + esc(state.notes) + '</textarea></div>';
+      'lo que hay que preguntar en la próxima revisión, la lista de la compra...">' + esc(state.notes) + '</textarea></div>' +
+      '<details class="card traer" style="margin-top:14px"><summary>Traer datos de «El pussy que mama»</summary>' +
+      '<p class="sub" style="margin:0 0 10px">En «El pussy que mama» pulsa «Copiar datos» y pégalos aquí. Se añaden a lo que ya tienes: no se borra ni se duplica nada.</p>' +
+      '<label for="traerTexto">Datos copiados</label><textarea id="traerTexto" rows="5" placeholder="Pega aquí los datos"></textarea>' +
+      '<button type="button" class="primary" id="traerBtn" style="margin-top:12px">Añadir al diario</button>' +
+      '<p id="traerMsg" role="status" style="margin:10px 0 0;font-size:14px"></p></details>';
   };
+
+  // Mezcla un diario antiguo con el actual: añade lo que no esté (por id) y suma las notas.
+  function traerAntiguo() {
+    var msg = $('#traerMsg'), txt = $('#traerTexto'), d = null;
+    try { d = JSON.parse(txt.value.trim()); } catch (e) {}
+    if (d && d.docs && d.docs['diario/main']) d = d.docs['diario/main'].d;
+    if (!d || typeof d !== 'object' || !LISTS.some(function (k) { return Array.isArray(d[k]); })) {
+      msg.textContent = 'No reconozco esos datos. Copia de nuevo desde «El pussy que mama» y pégalos enteros.'; return;
+    }
+    var nuevos = 0;
+    LISTS.forEach(function (k) {
+      if (!Array.isArray(d[k])) return;
+      var ids = {}; state[k].forEach(function (x) { if (x && x.id) ids[x.id] = 1; });
+      d[k].forEach(function (x) {
+        if (!x || typeof x !== 'object') return;
+        if (!x.id) x.id = uid();
+        if (ids[x.id]) return;
+        ids[x.id] = 1; state[k].push(x); nuevos++;
+      });
+    });
+    var notas = typeof d.notes === 'string' ? d.notes.trim() : '';
+    var conNotas = !!notas && state.notes.indexOf(notas) < 0;
+    if (conNotas) state.notes = state.notes.trim() ? state.notes.replace(/\s+$/, '') + '\n\n— Traído de El pussy que mama —\n' + notas : notas;
+    if (!nuevos && !conNotas) { msg.textContent = 'Ya estaba todo: no había nada nuevo que añadir.'; return; }
+    touch(); render();
+    var m = $('#traerMsg'); if (m) m.textContent = 'Añadido: ' + nuevos + (nuevos === 1 ? ' registro' : ' registros') + (conNotas ? ' y las notas sueltas' : '') + '.';
+    var det = $('details.traer'); if (det) det.open = true;
+    toast('Datos traídos');
+  }
 
   /* ---------- render ---------- */
 
@@ -681,6 +715,7 @@ svg.plot text { fill: var(--muted); font-size: 11px; font-family: var(--sans); f
       if (abierto) { abierto.end = dtLocal(); touch(); render(); toast('Sueño terminado'); }
     }
     else if (b.id === 'chip' && $('#chip').dataset.state === 'error') { chip('saving', 'Guardando'); save(); }
+    else if (b.id === 'traerBtn') { traerAntiguo(); }
   });
 
   document.addEventListener('change', function (e) {
