@@ -127,7 +127,12 @@
         '<button class="btn" data-act="signup" type="button">Crear cuenta</button>' +
         '<button class="btn" data-act="google" type="button">Google</button></div>';
     } else if (S.email) {
+      var inf = S.info ? S.info() : null, hora = function (t) { return t ? new Date(t).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) : 'aún no'; };
       body = '<p>Sesión iniciada como <b>' + esc(S.email) + '</b>.</p>' +
+        (inf ? '<p class="diag">Proyecto <b>' + esc(inf.proyecto) + '</b> · cuenta <b>' + esc(inf.cuenta) + '</b><br>' +
+          'En la nube: <b>' + inf.nube + '</b> datos · en este dispositivo: <b>' + inf.local + '</b><br>' +
+          'Última subida: ' + hora(inf.subida) + ' · última bajada: ' + hora(inf.bajada) + '</p>' +
+          '<p class="diag">Para que dos dispositivos compartan datos, el proyecto y la cuenta tienen que coincidir.</p>' : '') +
         '<div class="btns"><button class="btn" data-act="syncnow" type="button">Sincronizar ahora</button>' +
         '<button class="btn" data-act="signout" type="button">Cerrar sesión</button></div>';
     } else {

@@ -10,7 +10,7 @@
   var S = window.MarasmoSync = { state: 'off', msg: '', email: '', onchange: null };
 
   var fb = null, uid = null, unsub = null, started = false;
-  var queue = {}, timer = null, first = true, remoteTs = {};
+  var queue = {}, timer = null, first = true, remoteTs = {}, ultimaSubida = 0, ultimaBajada = 0;
 
   function set(state, msg) { S.state = state; S.msg = msg || ''; if (S.onchange) S.onchange(); }
   function store() { return window.MarasmoStore; }
@@ -80,7 +80,7 @@
 
   function apply(r) {
     if (!r || typeof r.path !== 'string' || typeof r.ts !== 'number') return;
-    remoteTs[r.path] = r.ts;
+    remoteTs[r.path] = r.ts; ultimaBajada = Date.now();
     var local = store().read(r.path);
     if (!local || r.ts > local.ts) {
       var rec;
@@ -121,6 +121,8 @@
       return F.setDoc(ref, { path: p, ts: rec.ts, del: !!rec.del, d: rec.del ? '' : JSON.stringify(rec.d) });
     });
     Promise.all(jobs).then(function () {
+      paths.forEach(function (p) { var r = store().read(p); if (r) remoteTs[p] = r.ts; });
+      if (paths.length) ultimaSubida = Date.now();
       if (!Object.keys(queue).length) set('ok', 'Sincronizado');
     }, function (e) { set('error', friendly(e)); });
   }
@@ -159,5 +161,11 @@
   S.signUp = function (email, pw) { return auth(function (f) { return f.Au.createUserWithEmailAndPassword(f.auth, email, pw); }); };
   S.google = function () { return auth(function (f) { return f.Au.signInWithPopup(f.auth, new f.Au.GoogleAuthProvider()); }); };
   S.signOut = function () { return fb ? fb.Au.signOut(fb.auth) : Promise.resolve(); };
+  // Datos para comprobar que dos dispositivos están conectados al mismo sitio.
+  S.info = function () {
+    var cfg = S.getConfig() || {}, locales = store() ? store().paths().length : 0;
+    return { proyecto: cfg.projectId || '', cuenta: uid ? uid.slice(0, 6) : '', nube: Object.keys(remoteTs).length,
+      local: locales, subida: ultimaSubida, bajada: ultimaBajada };
+  };
   S.syncNow = function () { if (uid) store().paths().forEach(enqueue); };
 })();
