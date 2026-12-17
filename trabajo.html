@@ -353,6 +353,10 @@ input.tx-titulo { font: 800 clamp(1.35rem, 3.4vw, 1.8rem)/1.2 var(--font-display
   .tabs-fila .newday:not(.preguntando) p { display: none; }
 }
 
+
+/* Teleprompter */
+#tp iframe { display: block; width: 100%; height: calc(100vh - 150px); min-height: 560px; border: 1px solid var(--line); border-radius: 8px; background: #000; }
+
 </style>
 </head>
 <body>
@@ -409,6 +413,8 @@ input.tx-titulo { font: 800 clamp(1.35rem, 3.4vw, 1.8rem)/1.2 var(--font-display
 
   <section id="tx" role="tabpanel" aria-labelledby="tab-textos" hidden></section>
 
+  <section id="tp" role="tabpanel" aria-labelledby="tab-teleprompter" hidden></section>
+
   <section class="quick-wrap" id="quick-wrap" aria-labelledby="quick-title">
     <div class="section-title"><h2 id="quick-title">Tareas rápidas</h2><small>Comunes a todas las pestañas</small></div>
     <div class="quick">
@@ -446,9 +452,10 @@ input.tx-titulo { font: 800 clamp(1.35rem, 3.4vw, 1.8rem)/1.2 var(--font-display
     { id: "casa", label: "Casa" },
     { id: "autonomo", label: "Autónomo Paradise", bloques: true },
     { id: "agenda", label: "Agenda", agenda: true },
+    { id: "teleprompter", label: "Teleprompter", telep: true },
     { id: "textos", label: "Textos", textos: true }
   ];
-  var LIST_TABS = TABS.filter(function (t) { return !t.bloques && !t.textos && !t.agenda; });
+  var LIST_TABS = TABS.filter(function (t) { return !t.bloques && !t.textos && !t.agenda && !t.telep; });
   var textos = null;
   var FIELDS = ["tarea", "hora", "tiempo", "enlace"];
   var LS_KEY = "currodromo-local", LS_TAB = "currodromo-tab";
@@ -748,12 +755,21 @@ input.tx-titulo { font: 800 clamp(1.35rem, 3.4vw, 1.8rem)/1.2 var(--font-display
 
   function renderAll() {
     renderTabs();
-    var ap = active === "autonomo", tx = active === "textos", ag = active === "agenda";
-    ["sheet", "quick-wrap", "notes-wrap", "newday"].forEach(function (id) { $(id).hidden = ap || tx || ag; });
+    var ap = active === "autonomo", tx = active === "textos", ag = active === "agenda", tp = active === "teleprompter";
+    ["sheet", "quick-wrap", "notes-wrap", "newday"].forEach(function (id) { $(id).hidden = ap || tx || ag || tp; });
+    $("tp").hidden = !tp;
+    if (tp && !$("tp").firstChild) {
+      // El teleprompter completo, cargado solo la primera vez que se abre la pestaña.
+      var f = document.createElement("iframe");
+      f.src = "teleprompter.html"; f.title = "Teleprompter";
+      f.allow = "camera; microphone; fullscreen; screen-wake-lock; picture-in-picture; autoplay; clipboard-write";
+      f.allowFullscreen = true;
+      $("tp").appendChild(f);
+    }
     $("ap").hidden = !ap;
     $("tx").hidden = !tx;
     $("ag").hidden = !ag;
-    if (ap) { renderAp(); } else if (tx) { if (textos) textos.mostrar(); } else if (ag) { renderAg(); } else { renderRows(); renderNewDay(); }
+    if (ap) { renderAp(); } else if (tx) { if (textos) textos.mostrar(); } else if (ag) { renderAg(); } else if (tp) { /* nada */ } else { renderRows(); renderNewDay(); }
   }
 
   /* ---------- Agenda (la misma colección "agenda" que usaba El familiómetro) ---------- */

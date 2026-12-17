@@ -1,7 +1,7 @@
 /* Marasmo · shell: barra de bloques, ajustes, copia de seguridad y estado de sincronización. */
 (function () {
   'use strict';
-  var VERSION = '1.4.0';
+  var VERSION = '1.5.0';
   var MODS = [
     { id: 'trabajo', label: 'Trabajo', src: 'trabajo.html', icon: 'M3 8h18v11H3z M8 8V5h8v3 M3 13h18' },
     { id: 'familia', label: 'Familia', src: 'familia.html', icon: 'M4 11l8-7 8 7v9H4z M10 20v-6h4v6' },
@@ -37,6 +37,7 @@
       if (on && !view.firstChild) {
         var f = document.createElement('iframe');
         f.title = labelDe(m.id); f.src = m.src; f.loading = 'eager';
+        f.allow = 'camera; microphone; fullscreen; screen-wake-lock; picture-in-picture; autoplay; clipboard-write'; f.allowFullscreen = true;
         f.addEventListener('load', (function (id, fr) { return function () { ponerTitulo(id, fr); }; })(m.id, f));
         view.appendChild(f);
       }
