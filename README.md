@@ -9,6 +9,7 @@ Varias apps personales en una sola web que funciona en el móvil y en el ordenad
 | Bebé | `bebe.html` | Diario del bebé: tareas, lactancia, peso y talla, pañales, sueño, salud |
 | Lecturas | `lecturas.html` | Lecturódromo: lista de lecturas (tipo, título, cómic, biblioteca, montaña), The Excel y notas |
 | Listas | `listas.html` | Listas propias (cada una, una pestaña que se crea, renombra, mueve y borra) con elementos que se tachan |
+| Apps a mi medida | `apps.html` | Acceso a la app «Apps a mi medida», que vive en Claude (https://claude.ai/artifact/P9V9pvz6JYx2nBUzFrmP7U) para poder consultar a Claude con la cuenta del usuario |
 | Magia | `magia.html` | Lista de trucos: título, enlace, estudiado y categoría (las categorías se pueden añadir, renombrar y quitar) |
 
 ## Regla de oro: este repositorio es público

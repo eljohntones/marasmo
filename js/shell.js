@@ -1,14 +1,15 @@
 /* Marasmo · shell: barra de bloques, ajustes, copia de seguridad y estado de sincronización. */
 (function () {
   'use strict';
-  var VERSION = '1.5.0';
+  var VERSION = '1.6.0';
   var MODS = [
     { id: 'trabajo', label: 'Trabajo', src: 'trabajo.html', icon: 'M3 8h18v11H3z M8 8V5h8v3 M3 13h18' },
     { id: 'familia', label: 'Familia', src: 'familia.html', icon: 'M4 11l8-7 8 7v9H4z M10 20v-6h4v6' },
     { id: 'bebe',    label: 'El pussy que mama',    src: 'bebe.html',    icon: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M8.5 14a4 4 0 0 0 7 0 M9 9.5h.01 M15 9.5h.01' },
     { id: 'lecturas', label: 'Lecturas', src: 'lecturas.html', icon: 'M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5 M8 7h8' },
     { id: 'magia',   label: 'Magia',   src: 'magia.html',   icon: 'M4 20L15 9 M13 7l4 4 M18 3v3 M21 6h-3 M20.5 3.5l-2 2' },
-    { id: 'listas',  label: 'Listas',  src: 'listas.html',  icon: 'M10 6h10 M10 12h10 M10 18h10 M4.5 6h.01 M4.5 12h.01 M4.5 18h.01' }
+    { id: 'listas',  label: 'Listas',  src: 'listas.html',  icon: 'M10 6h10 M10 12h10 M10 18h10 M4.5 6h.01 M4.5 12h.01 M4.5 18h.01' },
+    { id: 'apps',    label: 'Apps',    src: 'apps.html', icon: 'M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z' }
   ];
   var LS_MOD = 'marasmo:module';
   var $ = function (s) { return document.querySelector(s); };
