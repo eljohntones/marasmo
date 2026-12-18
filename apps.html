@@ -1,37 +1,141 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Apps a mi medida</title>
+<title>Apps</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap">
 <style>
-/* Acceso a «Apps a mi medida», que vive en Claude: allí puede consultar a Claude
-   con la cuenta de Herbert sin clave ni pago aparte. Mismo blanco, negro y amarillo que la app. */
-:root { --bg: #ffffff; --ink: #111111; --soft: #5c5c58; --plano: #d8d8d4; --amarillo: #ffe600; color-scheme: light; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #1a1a19; --ink: #f1f1ee; --soft: #a9a9a3; --plano: #2b2b29; color-scheme: dark; } }
-:root[data-theme="dark"] { --bg: #1a1a19; --ink: #f1f1ee; --soft: #a9a9a3; --plano: #2b2b29; color-scheme: dark; }
-* { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 "Hanken Grotesk", -apple-system, "Segoe UI", Arial, sans-serif; padding: 32px 16px 56px; }
-.wrap { max-width: 720px; margin: 0 auto; }
+/* Catálogo de todo lo que hemos creado: apps dentro de Marasmo y apps de fuera.
+   Mismo blanco, negro y amarillo que el resto de Marasmo. */
+:root { --bg: #ffffff; --ink: #111111; --soft: #5c5c58; --plano: #d8d8d4; --plano2: #efefec; --amarillo: #ffe600; color-scheme: light; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #1a1a19; --ink: #f1f1ee; --soft: #a9a9a3; --plano: #2b2b29; --plano2: #222221; color-scheme: dark; } }
+:root[data-theme="dark"] { --bg: #1a1a19; --ink: #f1f1ee; --soft: #a9a9a3; --plano: #2b2b29; --plano2: #222221; color-scheme: dark; }
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 "Hanken Grotesk", -apple-system, "Segoe UI", Arial, sans-serif; padding: 28px 16px 64px; }
+.wrap { max-width: 1100px; margin: 0 auto; }
 h1 { font-weight: 500; font-size: clamp(2rem, 6vw, 3rem); line-height: 1.05; margin: 0 0 10px; }
-.sub { color: var(--soft); margin: 0 0 24px; max-width: 60ch; }
-.abrir { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 64px; padding: 0 24px; background: var(--amarillo); color: #111; border: 2px solid #111; font-weight: 700; font-size: 1.2rem; text-decoration: none; }
-.abrir:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
-.pasos { background: var(--plano); padding: 18px 20px; margin-top: 24px; }
-.pasos ol { margin: 0; padding-left: 20px; }
-.pasos li + li { margin-top: 6px; }
-.nota { color: var(--soft); font-size: 0.9rem; margin-top: 18px; }
+h2 { font-weight: 500; font-size: 1.5rem; margin: 36px 0 14px; padding-top: 14px; border-top: 1px solid var(--ink); }
+.sub { color: var(--soft); margin: 0; max-width: 64ch; }
+.apps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px; }
+.app { border: 1px solid var(--ink); padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+.app h3 { margin: 0; font-weight: 600; font-size: 1.25rem; line-height: 1.2; }
+.app .donde { align-self: flex-start; font-size: 0.78rem; border: 1px solid var(--ink); padding: 1px 8px; }
+.app p { margin: 0; font-size: 0.95rem; }
+.app .acc { display: flex; gap: 6px; margin-top: auto; padding-top: 8px; }
+.app .acc > * { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 12px; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; border: 2px solid #111; }
+.abrir { background: var(--amarillo); color: #111; }
+.modificar { background: var(--bg); color: var(--ink); border-color: var(--ink) !important; }
+:focus-visible { outline: 3px solid var(--amarillo); outline-offset: 2px; }
+details { margin-top: 36px; border-top: 1px solid var(--ink); }
+summary { cursor: pointer; font-size: 1.15rem; font-weight: 500; padding: 14px 0; }
+.antiguas { list-style: none; margin: 0; padding: 0; columns: 2 260px; }
+.antiguas li { padding: 4px 0; break-inside: avoid; }
+.antiguas a { color: var(--ink); }
+.nota { color: var(--soft); font-size: 0.9rem; }
+#aviso { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); max-width: min(92vw, 520px); background: var(--ink); color: var(--bg); padding: 12px 16px; font-weight: 600; z-index: 5; }
 </style></head>
 <body>
 <div class="wrap">
-  <h1>Apps a mi medida</h1>
-  <p class="sub">Escribe un tema que te guste y Claude te propone 20 apps que puede programarte. Cada tema nuevo se cruza con los anteriores.</p>
-  <a class="abrir" href="https://claude.ai/artifact/P9V9pvz6JYx2nBUzFrmP7U" target="_blank" rel="noopener">Abrir en Claude ↗</a>
-  <div class="pasos">
-    <ol>
-      <li>Escribe un tema, por ejemplo «Misfits», y pulsa «Proponer 20 apps».</li>
-      <li>Añade otro, como «Punk», y las ideas cruzarán los dos.</li>
-      <li>Cuando una te guste, pulsa «Pídemela» y pega la petición en un chat con Claude para que te la programe.</li>
-    </ol>
-  </div>
-  <p class="nota">Se abre en Claude con tu cuenta, porque así puede consultar a Claude sin clave ni pago aparte. Lo que guardes allí es el mismo en el ordenador y en el móvil.</p>
+  <h1>Apps</h1>
+  <p class="sub">Todo lo que hemos creado, en un solo sitio. «Abrir» lleva a la app. «Modificar» copia el principio de una petición y abre la conversación con Claude: pégala, termina la frase con el cambio que quieres y envíala.</p>
+  <div id="catalogo"></div>
+  <details>
+    <summary>Versiones antiguas en Claude</summary>
+    <p class="nota">Las primeras versiones, publicadas en Claude antes de pasar a Marasmo. Siguen abiertas por si quieres consultarlas, pero las que se actualizan son las de arriba.</p>
+    <ul class="antiguas" id="antiguas"></ul>
+  </details>
 </div>
+<p id="aviso" role="status" hidden></p>
+<script>
+(function () {
+  // Conversación con Claude donde se hacen los cambios.
+  var CONVERSACION = 'https://claude.ai/code/session_01CzEV9NqSk2gWQ8Jr4VHzQa';
+  var GRUPOS = [['marasmo', 'Dentro de Marasmo'], ['fuera', 'Fuera de Marasmo']];
+
+  // Para añadir una app nueva basta una entrada más.
+  // seccion: id de un bloque de Marasmo (abre ese bloque); url: enlace de fuera.
+  // contexto: dónde vive el código, para que Claude sepa qué tocar.
+  var APPS = [
+    { nombre: 'Marasmo utilitario', grupo: 'marasmo', donde: 'La app entera', seccion: 'trabajo',
+      que: 'La app que lo reúne todo: bloques, pestañas, sincronización entre dispositivos e instalación.',
+      contexto: 'Marasmo utilitario en general (repo eljohntones/marasmo, https://eljohntones.github.io/marasmo/)' },
+    { nombre: 'Curródromo', grupo: 'marasmo', donde: 'Trabajo', seccion: 'trabajo',
+      que: 'El trabajo diario: pestañas de jornada con tareas, horas y enlaces, notas, «Brand New Day!», agenda y procesador de textos.',
+      contexto: 'Curródromo, el bloque Trabajo de Marasmo (repo eljohntones/marasmo, trabajo.html)' },
+    { nombre: 'Autónomo Paradise', grupo: 'marasmo', donde: 'Trabajo › Autónomo Paradise', seccion: 'trabajo',
+      que: 'Encargos de autónomo en bloques: tema, cliente, entrega y casillas de entregado, facturado y cobrado.',
+      contexto: 'Autónomo Paradise, la pestaña de Trabajo en Marasmo (repo eljohntones/marasmo, trabajo.html)' },
+    { nombre: 'Teleprompter', grupo: 'marasmo', donde: 'Trabajo › Teleprompter', seccion: 'trabajo',
+      que: 'Lee un texto que avanza solo mientras grabas vídeo, con velocidad y tamaño ajustables.',
+      contexto: 'el Teleprompter, la pestaña de Trabajo en Marasmo (repo eljohntones/marasmo, teleprompter.html; versión Android aparte en eljohntones/teleprompter)' },
+    { nombre: 'El familiómetro', grupo: 'marasmo', donde: 'Familia', seccion: 'familia',
+      que: 'La casa compartida: la compra, los galenos, menú semanal, teléfonos útiles y notas.',
+      contexto: 'El familiómetro, el bloque Familia de Marasmo (repo eljohntones/marasmo, familia.html)' },
+    { nombre: 'El pussy que mama', grupo: 'marasmo', donde: 'El pussy que mama', seccion: 'bebe',
+      que: 'El bebé: tomas, pañales, sueño, peso, citas médicas, gestiones y notas.',
+      contexto: 'El pussy que mama, el bloque del bebé en Marasmo (repo eljohntones/marasmo, bebe.html)' },
+    { nombre: 'Lecturódromo', grupo: 'marasmo', donde: 'Lecturas', seccion: 'lecturas',
+      que: 'Lecturas con casillas de Cómic y Montaña, «Brand New Day», The Excel y notas.',
+      contexto: 'Lecturódromo, el bloque Lecturas de Marasmo (repo eljohntones/marasmo, lecturas.html)' },
+    { nombre: 'Magia', grupo: 'marasmo', donde: 'Magia', seccion: 'magia',
+      que: 'Trucos de magia con enlace, categoría y casilla de estudiado.',
+      contexto: 'el bloque Magia de Marasmo (repo eljohntones/marasmo, magia.html)' },
+    { nombre: 'Listas', grupo: 'marasmo', donde: 'Listas', seccion: 'listas',
+      que: 'Listas que creas tú, con puntos para ir tachando.',
+      contexto: 'el bloque Listas de Marasmo (repo eljohntones/marasmo, listas.html)' },
+    { nombre: 'Reproductor SID', grupo: 'fuera', donde: 'Web aparte', url: 'https://eljohntones.github.io/sid/',
+      que: 'Música del Commodore 64 con el chip SID emulado: toda la colección HVSC, fichas de juegos, radio y listas.',
+      contexto: 'el Reproductor SID (repo eljohntones/sid, https://eljohntones.github.io/sid/)' },
+    { nombre: 'Apps a mi medida', grupo: 'fuera', donde: 'En Claude', url: 'https://claude.ai/artifact/P9V9pvz6JYx2nBUzFrmP7U',
+      que: 'Escribe un tema que te guste y Claude te propone 20 apps que puede programarte, cruzadas con tus temas anteriores.',
+      contexto: 'Apps a mi medida (página en Claude, https://claude.ai/artifact/P9V9pvz6JYx2nBUzFrmP7U)' },
+    { nombre: 'Lecturódromo · Estantería', grupo: 'fuera', donde: 'En Claude', url: 'https://claude.ai/artifact/8m9VxcJhqoBRA937kZ8MBu',
+      que: 'Seguimiento de lecturas ampliado: panel, estanterías, sagas y resumen anual.',
+      contexto: 'Lecturódromo · Estantería (página en Claude, https://claude.ai/artifact/8m9VxcJhqoBRA937kZ8MBu)' }
+  ];
+  var ANTIGUAS = [
+    ['Marasmo utilitario', 'https://claude.ai/artifact/C7qDsXHBPXPS39KYXjJKjY'],
+    ['Curródromo', 'https://claude.ai/artifact/VsnBX8uxNqzwStwZkJFMdG'],
+    ['Curródromo (primera)', 'https://claude.ai/artifact/Gyk79KenWhqczMusVC8Ww9'],
+    ['Autónomo Paradise', 'https://claude.ai/artifact/8JRniAyco8eYjjWxy1wGSR'],
+    ['El familiómetro', 'https://claude.ai/artifact/8UXwri5Lcz3Hs39eSukrqv'],
+    ['El pussy que mama', 'https://claude.ai/artifact/AtkygyfPD5YZxi9geDXrew'],
+    ['Lecturódromo', 'https://claude.ai/artifact/JJw7iHmreZBXDUUSatMGRb'],
+    ['Teleprompter', 'https://claude.ai/artifact/ADunw3LiiBnC4g5nW6CS3E']
+  ];
+
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function prompt(a) { return 'Quiero modificar ' + a.contexto + '. El cambio es: '; }
+
+  document.getElementById('catalogo').innerHTML = GRUPOS.map(function (g) {
+    var l = APPS.filter(function (a) { return a.grupo === g[0]; });
+    return '<h2>' + g[1] + '</h2><ul class="apps">' + l.map(function (a) {
+      var i = APPS.indexOf(a);
+      var abrir = a.url
+        ? '<a class="abrir" href="' + esc(a.url) + '" target="_blank" rel="noopener">Abrir ↗</a>'
+        : '<a class="abrir" href="index.html#' + esc(a.seccion) + '" data-seccion="' + esc(a.seccion) + '">Abrir</a>';
+      return '<li class="app"><h3>' + esc(a.nombre) + '</h3><span class="donde">' + esc(a.donde) + '</span><p>' + esc(a.que) + '</p>' +
+        '<div class="acc">' + abrir + '<button type="button" class="modificar" data-i="' + i + '">Modificar</button></div></li>';
+    }).join('') + '</ul>';
+  }).join('');
+  document.getElementById('antiguas').innerHTML = ANTIGUAS.map(function (x) {
+    return '<li><a href="' + esc(x[1]) + '" target="_blank" rel="noopener">' + esc(x[0]) + ' ↗</a></li>';
+  }).join('');
+
+  var tAviso;
+  function avisar(t) { var a = document.getElementById('aviso'); a.textContent = t; a.hidden = false; clearTimeout(tAviso); tAviso = setTimeout(function () { a.hidden = true; }, 6000); }
+
+  document.addEventListener('click', function (e) {
+    var s = e.target.closest('[data-seccion]');
+    // Dentro de Marasmo cambia de bloque sin recargar.
+    if (s && window.parent !== window) { e.preventDefault(); window.parent.location.hash = s.dataset.seccion; return; }
+    var m = e.target.closest('.modificar');
+    if (!m) return;
+    var texto = prompt(APPS[+m.dataset.i]);
+    var copiado = navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(texto) : Promise.reject();
+    window.open(CONVERSACION, '_blank', 'noopener');
+    copiado.then(function () { avisar('Petición copiada: pégala en la conversación y termina la frase con el cambio.'); },
+      function () { avisar('Copia esto y pégalo en la conversación: ' + texto); });
+  });
+})();
+</script>
 </body></html>
