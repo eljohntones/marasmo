@@ -9,7 +9,7 @@ Varias apps personales en una sola web que funciona en el móvil y en el ordenad
 | Bebé | `bebe.html` | Diario del bebé: tareas, lactancia, peso y talla, pañales, sueño, salud |
 | Lecturas | `lecturas.html` | Lecturódromo: lista de lecturas (tipo, título, cómic, biblioteca, montaña), The Excel y notas |
 | Listas | `listas.html` | Listas propias (cada una, una pestaña que se crea, renombra, mueve y borra) con elementos que se tachan |
-| Apps | `apps.html` | Catálogo de todas las apps creadas, dentro y fuera de Marasmo, con «Abrir» y «Modificar» (copia el principio de una petición y abre la conversación con Claude). La lista está en `APPS`, dentro del propio archivo |
+| Apps | `apps.html` | Catálogo de todas las apps creadas, dentro y fuera de Marasmo, con «Abrir» y «Modificar» (recuadro con la petición empezada; abre una sesión nueva de Claude con el texto y el repositorio, o la copia para esta conversación). La lista está en `APPS`, dentro del propio archivo |
 | Magia | `magia.html` | Lista de trucos: título, enlace, estudiado y categoría (las categorías se pueden añadir, renombrar y quitar) |
 
 ## Regla de oro: este repositorio es público

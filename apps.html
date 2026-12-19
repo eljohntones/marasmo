@@ -31,12 +31,20 @@ summary { cursor: pointer; font-size: 1.15rem; font-weight: 500; padding: 14px 0
 .antiguas li { padding: 4px 0; break-inside: avoid; }
 .antiguas a { color: var(--ink); }
 .nota { color: var(--soft); font-size: 0.9rem; }
+dialog { border: 2px solid var(--ink); background: var(--bg); color: var(--ink); padding: 20px; width: min(94vw, 620px); }
+dialog::backdrop { background: rgba(0,0,0,.5); }
+dialog h3 { margin: 0 0 6px; font-weight: 600; font-size: 1.3rem; }
+dialog textarea { width: 100%; min-height: 180px; margin: 10px 0; padding: 10px; font: inherit; color: inherit; background: var(--plano2); border: 1px solid var(--ink); resize: vertical; }
+dialog .botones { display: flex; flex-wrap: wrap; gap: 8px; }
+dialog .botones > * { flex: 1 1 200px; min-height: 48px; font: inherit; font-weight: 700; cursor: pointer; border: 2px solid #111; padding: 0 12px; }
+dialog .cerrar { position: absolute; top: 8px; right: 8px; width: 40px; height: 40px; border: 0; background: none; color: inherit; font-size: 1.4rem; cursor: pointer; }
+dialog { position: fixed; }
 #aviso { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); max-width: min(92vw, 520px); background: var(--ink); color: var(--bg); padding: 12px 16px; font-weight: 600; z-index: 5; }
 </style></head>
 <body>
 <div class="wrap">
   <h1>Apps</h1>
-  <p class="sub">Todo lo que hemos creado, en un solo sitio. «Abrir» lleva a la app. «Modificar» copia el principio de una petición y abre la conversación con Claude: pégala, termina la frase con el cambio que quieres y envíala.</p>
+  <p class="sub">Todo lo que hemos creado, en un solo sitio. «Abrir» lleva a la app. «Modificar» te deja escribir el cambio y lo manda a Claude con todo lo necesario para que sepa qué app tocar.</p>
   <div id="catalogo"></div>
   <details>
     <summary>Versiones antiguas en Claude</summary>
@@ -44,6 +52,17 @@ summary { cursor: pointer; font-size: 1.15rem; font-weight: 500; padding: 14px 0
     <ul class="antiguas" id="antiguas"></ul>
   </details>
 </div>
+<dialog id="dlg" aria-labelledby="dlg-t">
+  <button type="button" class="cerrar" aria-label="Cerrar">×</button>
+  <h3 id="dlg-t">Modificar</h3>
+  <p class="nota">Termina la frase con el cambio que quieres. Puedes editar todo el texto.</p>
+  <textarea id="peticion" aria-label="Petición para Claude"></textarea>
+  <div class="botones">
+    <button type="button" class="abrir" id="nueva">Abrir sesión nueva con el texto ↗</button>
+    <button type="button" class="modificar" id="aqui">Copiar y seguir en esta conversación ↗</button>
+  </div>
+  <p class="nota" id="dlg-nota"></p>
+</dialog>
 <p id="aviso" role="status" hidden></p>
 <script>
 (function () {
@@ -57,34 +76,34 @@ summary { cursor: pointer; font-size: 1.15rem; font-weight: 500; padding: 14px 0
   var APPS = [
     { nombre: 'Marasmo utilitario', grupo: 'marasmo', donde: 'La app entera', seccion: 'trabajo',
       que: 'La app que lo reúne todo: bloques, pestañas, sincronización entre dispositivos e instalación.',
-      contexto: 'Marasmo utilitario en general (repo eljohntones/marasmo, https://eljohntones.github.io/marasmo/)' },
+      contexto: 'Marasmo utilitario en general (repo eljohntones/marasmo, https://eljohntones.github.io/marasmo/)', repo: 'eljohntones/marasmo' },
     { nombre: 'Curródromo', grupo: 'marasmo', donde: 'Trabajo', seccion: 'trabajo',
       que: 'El trabajo diario: pestañas de jornada con tareas, horas y enlaces, notas, «Brand New Day!», agenda y procesador de textos.',
-      contexto: 'Curródromo, el bloque Trabajo de Marasmo (repo eljohntones/marasmo, trabajo.html)' },
+      contexto: 'Curródromo, el bloque Trabajo de Marasmo (repo eljohntones/marasmo, trabajo.html)', repo: 'eljohntones/marasmo' },
     { nombre: 'Autónomo Paradise', grupo: 'marasmo', donde: 'Trabajo › Autónomo Paradise', seccion: 'trabajo',
       que: 'Encargos de autónomo en bloques: tema, cliente, entrega y casillas de entregado, facturado y cobrado.',
-      contexto: 'Autónomo Paradise, la pestaña de Trabajo en Marasmo (repo eljohntones/marasmo, trabajo.html)' },
+      contexto: 'Autónomo Paradise, la pestaña de Trabajo en Marasmo (repo eljohntones/marasmo, trabajo.html)', repo: 'eljohntones/marasmo' },
     { nombre: 'Teleprompter', grupo: 'marasmo', donde: 'Trabajo › Teleprompter', seccion: 'trabajo',
       que: 'Lee un texto que avanza solo mientras grabas vídeo, con velocidad y tamaño ajustables.',
-      contexto: 'el Teleprompter, la pestaña de Trabajo en Marasmo (repo eljohntones/marasmo, teleprompter.html; versión Android aparte en eljohntones/teleprompter)' },
+      contexto: 'el Teleprompter, la pestaña de Trabajo en Marasmo (repo eljohntones/marasmo, teleprompter.html; versión Android aparte en eljohntones/teleprompter)', repo: 'eljohntones/marasmo' },
     { nombre: 'El familiómetro', grupo: 'marasmo', donde: 'Familia', seccion: 'familia',
       que: 'La casa compartida: la compra, los galenos, menú semanal, teléfonos útiles y notas.',
-      contexto: 'El familiómetro, el bloque Familia de Marasmo (repo eljohntones/marasmo, familia.html)' },
+      contexto: 'El familiómetro, el bloque Familia de Marasmo (repo eljohntones/marasmo, familia.html)', repo: 'eljohntones/marasmo' },
     { nombre: 'El pussy que mama', grupo: 'marasmo', donde: 'El pussy que mama', seccion: 'bebe',
       que: 'El bebé: tomas, pañales, sueño, peso, citas médicas, gestiones y notas.',
-      contexto: 'El pussy que mama, el bloque del bebé en Marasmo (repo eljohntones/marasmo, bebe.html)' },
+      contexto: 'El pussy que mama, el bloque del bebé en Marasmo (repo eljohntones/marasmo, bebe.html)', repo: 'eljohntones/marasmo' },
     { nombre: 'Lecturódromo', grupo: 'marasmo', donde: 'Lecturas', seccion: 'lecturas',
       que: 'Lecturas con casillas de Cómic y Montaña, «Brand New Day», The Excel y notas.',
-      contexto: 'Lecturódromo, el bloque Lecturas de Marasmo (repo eljohntones/marasmo, lecturas.html)' },
+      contexto: 'Lecturódromo, el bloque Lecturas de Marasmo (repo eljohntones/marasmo, lecturas.html)', repo: 'eljohntones/marasmo' },
     { nombre: 'Magia', grupo: 'marasmo', donde: 'Magia', seccion: 'magia',
       que: 'Trucos de magia con enlace, categoría y casilla de estudiado.',
-      contexto: 'el bloque Magia de Marasmo (repo eljohntones/marasmo, magia.html)' },
+      contexto: 'el bloque Magia de Marasmo (repo eljohntones/marasmo, magia.html)', repo: 'eljohntones/marasmo' },
     { nombre: 'Listas', grupo: 'marasmo', donde: 'Listas', seccion: 'listas',
       que: 'Listas que creas tú, con puntos para ir tachando.',
-      contexto: 'el bloque Listas de Marasmo (repo eljohntones/marasmo, listas.html)' },
+      contexto: 'el bloque Listas de Marasmo (repo eljohntones/marasmo, listas.html)', repo: 'eljohntones/marasmo' },
     { nombre: 'Reproductor SID', grupo: 'fuera', donde: 'Web aparte', url: 'https://eljohntones.github.io/sid/',
       que: 'Música del Commodore 64 con el chip SID emulado: toda la colección HVSC, fichas de juegos, radio y listas.',
-      contexto: 'el Reproductor SID (repo eljohntones/sid, https://eljohntones.github.io/sid/)' },
+      contexto: 'el Reproductor SID (repo eljohntones/sid, https://eljohntones.github.io/sid/)', repo: 'eljohntones/sid' },
     { nombre: 'Apps a mi medida', grupo: 'fuera', donde: 'En Claude', url: 'https://claude.ai/artifact/P9V9pvz6JYx2nBUzFrmP7U',
       que: 'Escribe un tema que te guste y Claude te propone 20 apps que puede programarte, cruzadas con tus temas anteriores.',
       contexto: 'Apps a mi medida (página en Claude, https://claude.ai/artifact/P9V9pvz6JYx2nBUzFrmP7U)' },
@@ -124,17 +143,51 @@ summary { cursor: pointer; font-size: 1.15rem; font-weight: 500; padding: 14px 0
   var tAviso;
   function avisar(t) { var a = document.getElementById('aviso'); a.textContent = t; a.hidden = false; clearTimeout(tAviso); tAviso = setTimeout(function () { a.hidden = true; }, 6000); }
 
+  // Copia síncrona desde el propio recuadro (antes de abrir otra pestaña, que en el
+  // móvil hace fallar la copia; y fuera del recuadro la página está bloqueada).
+  function copiar(ta) {
+    ta.value = ta.value.trim(); ta.focus(); ta.select(); ta.setSelectionRange(0, ta.value.length);
+    var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+    if (!ok && navigator.clipboard) { navigator.clipboard.writeText(ta.value).catch(function () {}); ok = true; }
+    return ok;
+  }
+
+  // «Modificar» abre un recuadro con la petición empezada. Desde ahí:
+  // - sesión nueva de Claude con el texto ya escrito y el repositorio conectado
+  //   (los enlaces de Claude solo rellenan el mensaje en sesiones nuevas);
+  // - o copiarla y abrir esta conversación para pegarla.
+  var dlg = document.getElementById('dlg'), pet = document.getElementById('peticion'), elegida = null;
+  function abrirDlg(a) {
+    elegida = a;
+    document.getElementById('dlg-t').textContent = 'Modificar ' + a.nombre;
+    document.getElementById('dlg-nota').textContent = a.repo
+      ? 'La sesión nueva se abre con el repositorio ' + a.repo + ' conectado y sus instrucciones.'
+      : 'Esta app vive en Claude: la sesión nueva se abre sin repositorio.';
+    pet.value = prompt(a);
+    dlg.showModal();
+    pet.focus(); pet.setSelectionRange(pet.value.length, pet.value.length);
+  }
+  document.getElementById('nueva').onclick = function () {
+    var q = new URLSearchParams({ q: pet.value.trim() });
+    if (elegida && elegida.repo) q.set('repo', elegida.repo);
+    window.open('https://claude.ai/code/new?' + q.toString(), '_blank', 'noopener');
+    dlg.close();
+  };
+  document.getElementById('aqui').onclick = function () {
+    var ok = copiar(pet);
+    window.open(CONVERSACION, '_blank', 'noopener');
+    dlg.close();
+    avisar(ok ? 'Petición copiada: pégala en la conversación y envíala.' : 'No se ha podido copiar; vuelve a pulsar «Modificar» y cópiala a mano.');
+  };
+  dlg.querySelector('.cerrar').onclick = function () { dlg.close(); };
+  dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
+
   document.addEventListener('click', function (e) {
     var s = e.target.closest('[data-seccion]');
     // Dentro de Marasmo cambia de bloque sin recargar.
     if (s && window.parent !== window) { e.preventDefault(); window.parent.location.hash = s.dataset.seccion; return; }
-    var m = e.target.closest('.modificar');
-    if (!m) return;
-    var texto = prompt(APPS[+m.dataset.i]);
-    var copiado = navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(texto) : Promise.reject();
-    window.open(CONVERSACION, '_blank', 'noopener');
-    copiado.then(function () { avisar('Petición copiada: pégala en la conversación y termina la frase con el cambio.'); },
-      function () { avisar('Copia esto y pégalo en la conversación: ' + texto); });
+    var m = e.target.closest('.app .modificar');
+    if (m) abrirDlg(APPS[+m.dataset.i]);
   });
 })();
 </script>
