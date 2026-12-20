@@ -19,6 +19,8 @@
     --ink-12:rgba(20,25,43,.12);
     --naranja:#FF4A1C;
     --azul:#2B44FF;
+    --verde:#1E8E4E;
+    --morado:#8A3FD1;
     --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
     --serif:Georgia,"Iowan Old Style","Times New Roman",serif;
   }
@@ -32,6 +34,8 @@
       --ink-12:rgba(233,235,228,.14);
       --naranja:#FF6A3D;
       --azul:#7C8CFF;
+      --verde:#4CC88A;
+      --morado:#C08CFF;
     }
   }
   :root[data-theme="dark"]{
@@ -43,6 +47,8 @@
       --ink-12:rgba(233,235,228,.14);
       --naranja:#FF6A3D;
       --azul:#7C8CFF;
+      --verde:#4CC88A;
+      --morado:#C08CFF;
   }
   *{box-sizing:border-box}
   html{-webkit-text-size-adjust:100%}
@@ -179,7 +185,7 @@
   }
   .fila2 input[type="text"]::placeholder{color:var(--ink-30)}
   .fila2 input[type="text"]:focus{outline:none;box-shadow:inset 0 -2px 0 var(--azul)}
-  .fila2 .l2{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .fila2 .l2{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap}
   .opcion{display:inline-flex;align-items:center;gap:7px;font-size:14px;color:var(--ink-60);cursor:pointer}
   .opcion input{position:absolute;opacity:0;width:0;height:0}
   .caja{
@@ -192,9 +198,12 @@
     transform:rotate(45deg) scale(.4);opacity:0;transition:opacity .12s ease,transform .12s ease;
   }
   .opcion input:checked + .caja::after{opacity:1;transform:rotate(45deg) scale(1)}
-  .opcion.comic input:checked + .caja{background:var(--azul);border-color:var(--azul)}
-  .opcion.biblio input:checked + .caja{background:var(--ink);border-color:var(--ink)}
-  .opcion.hecho input:checked + .caja{background:var(--naranja);border-color:var(--naranja)}
+  .c-azul{--color:var(--azul)}
+  .c-naranja{--color:var(--naranja)}
+  .c-tinta{--color:var(--ink)}
+  .c-verde{--color:var(--verde)}
+  .c-morado{--color:var(--morado)}
+  .opcion input:checked + .caja{background:var(--color,var(--azul));border-color:var(--color,var(--azul))}
   .opcion input:checked ~ .rotulo{color:var(--ink)}
   .opcion input:focus-visible + .caja{outline:2px solid var(--azul);outline-offset:3px}
   .controles{margin-left:auto;display:flex;align-items:center;gap:2px}
@@ -252,6 +261,21 @@
     font:inherit;font-weight:700;cursor:pointer;padding:0;
   }
   .oculto{display:none}
+
+  /* Gestionar casillas */
+  .cabeza-lecturas{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:8px}
+  .cabeza-lecturas h2{margin:0}
+  .enlace-boton{appearance:none;background:none;border:0;padding:4px 0;font:inherit;font-size:14px;font-weight:600;color:var(--azul);cursor:pointer}
+  .enlace-boton:focus-visible{outline:2px solid var(--azul);outline-offset:2px;border-radius:4px}
+  #gestor{background:var(--paper-2);border:1px solid var(--ink-12);border-radius:12px;padding:14px 14px 10px;margin:0 0 18px}
+  #gestor p{margin:0 0 10px;font-size:14px;color:var(--ink-60)}
+  .casilla-cfg{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--ink-12);padding:2px 0}
+  .casilla-cfg input[type="text"]{flex:1;min-width:0;border:0;background:none;color:var(--ink);font:inherit;font-size:16px;padding:10px 2px}
+  .casilla-cfg input[type="text"]:focus{outline:none;box-shadow:inset 0 -2px 0 var(--azul)}
+  .color{appearance:none;flex:none;width:26px;height:26px;border-radius:6px;border:2px solid var(--paper);background:var(--color);box-shadow:0 0 0 1.5px var(--ink-30);cursor:pointer}
+  .color:focus-visible{outline:2px solid var(--azul);outline-offset:3px}
+  .casilla-cfg .opcion{font-size:13px;flex:none}
+  .gestor-pie{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-top:4px}
   @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 
   /* Arrastrar para ordenar */
@@ -294,12 +318,23 @@
     <button role="tab" id="tab-excel" aria-selected="false" aria-controls="panel-excel">The Excel</button>
     <button role="tab" id="tab-notas" aria-selected="false" aria-controls="panel-notas">Notas</button>
   </nav>
-  <button class="nuevodia" id="nuevodia" type="button" title="Desmarca las casillas de Montaña de la lista">Brand New Day</button>
+  <button class="nuevodia" id="nuevodia" type="button" title="Desmarca las casillas de Nuevo día de la lista">Brand New Day</button>
   </div>
 
   <div id="panel-lista" role="tabpanel" aria-labelledby="tab-lista">
     <section class="bloque">
-      <h2>Lecturas</h2>
+      <div class="cabeza-lecturas">
+        <h2>Lecturas</h2>
+        <button type="button" class="enlace-boton" id="abrir-gestor" aria-expanded="false" aria-controls="gestor">Gestionar casillas</button>
+      </div>
+      <div id="gestor" class="oculto">
+        <p>Las casillas que lleva cada lectura. Cambia su nombre, su color (toca el cuadrado) o su orden arrastrando. Las que tengan marcado «Nuevo día» se desmarcan al pulsar Brand New Day.</p>
+        <div id="lista-casillas"></div>
+        <div class="gestor-pie">
+          <button type="button" class="anadir" id="anadir-casilla">+ Añadir casilla</button>
+          <button type="button" class="enlace-boton" id="cerrar-gestor">Listo</button>
+        </div>
+      </div>
       <div id="lista-lecturas"></div>
       <button class="anadir" data-anadir="lecturas">+ Añadir entrada</button>
     </section>
@@ -343,9 +378,31 @@
   var docNube = null;
   var relojNube;
 
+  var COLORES = ["azul","naranja","tinta","verde","morado"];
+  var NOMBRE_COLOR = {azul:"azul", naranja:"naranja", tinta:"negro", verde:"verde", morado:"morado"};
+  function casillasPorDefecto(){
+    return [
+      {id:"c", nombre:"Baldas", color:"azul", dia:false},
+      {id:"b", nombre:"Biblioteca", color:"tinta", dia:false},
+      {id:"h", nombre:"Montaña", color:"naranja", dia:true},
+      {id:"x", nombre:"Excel", color:"verde", dia:false}
+    ];
+  }
+  function limpiarCasillas(lista){
+    if(!Array.isArray(lista)) return null;
+    var vistos = {};
+    var out = lista.filter(function(c){
+      if(!c || typeof c.id !== "string" || !c.id || c.id === "cat" || c.id === "t" || vistos[c.id]) return false;
+      vistos[c.id] = true; return true;
+    }).map(function(c){
+      return {id:c.id, nombre:String(c.nombre||""), color: COLORES.indexOf(c.color) >= 0 ? c.color : "azul", dia:!!c.dia};
+    });
+    return out;
+  }
+  function filaNueva(){ return {cat:"", t:""}; }
   function filasVacias(n){
     var a = [];
-    for(var i=0;i<n;i++) a.push({cat:"",t:"",c:false,b:false,h:false});
+    for(var i=0;i<n;i++) a.push(filaNueva());
     return a;
   }
   function filasExcel(n){
@@ -354,7 +411,7 @@
     return a;
   }
   function porDefecto(){
-    return {lecturas:filasVacias(5), leteratura:false, excel:filasExcel(5), notasExcel:"", notas:""};
+    return {lecturas:filasVacias(5), casillas:casillasPorDefecto(), leteratura:false, excel:filasExcel(5), notasExcel:"", notas:""};
   }
   function leerLocal(){
     try{
@@ -416,6 +473,9 @@
   function iniciar(cargados){
   var datos = cargados || porDefecto();
   if(!Array.isArray(datos.lecturas)) datos.lecturas = filasVacias(5);
+  // Antes las casillas eran fijas (Cómic, Biblioteca, Montaña): la de «Cómic» pasa a llamarse «Baldas»
+  // y se añade «Excel». Las marcas ya puestas se conservan, porque cada casilla sigue con su clave.
+  datos.casillas = limpiarCasillas(datos.casillas) || casillasPorDefecto();
   delete datos.breves;
   if(!Array.isArray(datos.excel)) datos.excel = filasExcel(5);
   if(typeof datos.notasExcel !== "string") datos.notasExcel = "";
@@ -491,24 +551,22 @@
       // Línea 2: casillas + controles
       var l2 = document.createElement("div");
       l2.className = "l2";
-      var casillas = esLecturas
-        ? [["c","Cómic","comic"],["b","Biblioteca","biblio"],["h","Montaña","hecho"]]
-        : [["h","Montaña","hecho"]];
-      casillas.forEach(function(cfg){
+      datos.casillas.forEach(function(cfg){
         var et = document.createElement("label");
-        et.className = "opcion " + cfg[2];
+        et.className = "opcion c-" + cfg.color;
         var caja = document.createElement("input");
         caja.type = "checkbox";
-        caja.checked = !!fila[cfg[0]];
+        caja.checked = !!fila[cfg.id];
+        caja.setAttribute("aria-label", (cfg.nombre || "Casilla") + ", fila " + (i+1));
         caja.addEventListener("change", function(){
-          datos[nombre][i][cfg[0]] = caja.checked;
+          datos[nombre][i][cfg.id] = caja.checked;
           guardar(datos);
         });
         var cuadro = document.createElement("span");
         cuadro.className = "caja";
         var rotulo = document.createElement("span");
         rotulo.className = "rotulo";
-        rotulo.textContent = cfg[1];
+        rotulo.textContent = cfg.nombre || "Sin nombre";
         et.appendChild(caja);
         et.appendChild(cuadro);
         et.appendChild(rotulo);
@@ -592,10 +650,107 @@
     MarasmoArrastrar.mueve(datos.excel, d, h); guardar(datos); pintarExcel();
   } });
 
+  // —— Gestionar casillas ——
+  var gestor = document.getElementById("gestor");
+  var botonGestor = document.getElementById("abrir-gestor");
+  var contCasillas = document.getElementById("lista-casillas");
+  function abrirGestor(abrir){
+    gestor.classList.toggle("oculto", !abrir);
+    botonGestor.setAttribute("aria-expanded", abrir ? "true" : "false");
+    botonGestor.textContent = abrir ? "Cerrar" : "Gestionar casillas";
+    if(abrir) pintarCasillas();
+  }
+  botonGestor.addEventListener("click", function(){ abrirGestor(gestor.classList.contains("oculto")); });
+  document.getElementById("cerrar-gestor").addEventListener("click", function(){ abrirGestor(false); });
+
+  var relojCasillas;
+  function casillasCambiadas(inmediato){
+    guardar(datos);
+    clearTimeout(relojCasillas);
+    if(inmediato) pintar("lecturas");
+    else relojCasillas = setTimeout(function(){ pintar("lecturas"); }, 250);
+    ponerTituloDia();
+  }
+  function pintarCasillas(){
+    contCasillas.innerHTML = "";
+    datos.casillas.forEach(function(cfg, i){
+      var div = document.createElement("div");
+      div.className = "casilla-cfg";
+      div.appendChild(MarasmoArrastrar.asa("Arrastrar casilla " + (cfg.nombre || (i+1))));
+
+      var color = document.createElement("button");
+      color.type = "button";
+      function ponerColor(){
+        color.className = "color c-" + cfg.color;
+        color.setAttribute("aria-label", "Color: " + NOMBRE_COLOR[cfg.color] + ". Tocar para cambiarlo");
+        color.title = "Color: " + NOMBRE_COLOR[cfg.color];
+      }
+      ponerColor();
+      color.addEventListener("click", function(){
+        cfg.color = COLORES[(COLORES.indexOf(cfg.color) + 1) % COLORES.length];
+        ponerColor();
+        casillasCambiadas(true);
+      });
+      div.appendChild(color);
+
+      var nombre = document.createElement("input");
+      nombre.type = "text";
+      nombre.value = cfg.nombre;
+      nombre.placeholder = "Nombre de la casilla";
+      nombre.setAttribute("aria-label", "Nombre de la casilla " + (i+1));
+      nombre.addEventListener("input", function(){ cfg.nombre = nombre.value; casillasCambiadas(false); });
+      div.appendChild(nombre);
+
+      var dia = document.createElement("label");
+      dia.className = "opcion c-naranja";
+      dia.title = "Se desmarca al pulsar Brand New Day";
+      var cajaDia = document.createElement("input");
+      cajaDia.type = "checkbox";
+      cajaDia.checked = cfg.dia;
+      cajaDia.addEventListener("change", function(){ cfg.dia = cajaDia.checked; casillasCambiadas(true); });
+      var cuadro = document.createElement("span"); cuadro.className = "caja";
+      var rotulo = document.createElement("span"); rotulo.className = "rotulo"; rotulo.textContent = "Nuevo día";
+      dia.appendChild(cajaDia); dia.appendChild(cuadro); dia.appendChild(rotulo);
+      div.appendChild(dia);
+
+      var borrar = document.createElement("button");
+      borrar.type = "button";
+      borrar.className = "borrar";
+      borrar.innerHTML = "&times;";
+      borrar.setAttribute("aria-label", "Quitar la casilla " + (cfg.nombre || (i+1)));
+      borrar.addEventListener("click", function(){
+        var quitada = datos.casillas.splice(i, 1)[0];
+        casillasCambiadas(true);
+        pintarCasillas();
+        // Las marcas de las lecturas se quedan guardadas: si deshaces, vuelven tal cual.
+        mostrarAviso("Casilla «" + (quitada.nombre || "sin nombre") + "» quitada.", function(){
+          datos.casillas.splice(Math.min(i, datos.casillas.length), 0, quitada);
+          casillasCambiadas(true);
+          if(!gestor.classList.contains("oculto")) pintarCasillas();
+        });
+      });
+      div.appendChild(borrar);
+      contCasillas.appendChild(div);
+    });
+  }
+  MarasmoArrastrar(contCasillas, { item: ".casilla-cfg", asa: ".asa", alMover: function(d, h){
+    MarasmoArrastrar.mueve(datos.casillas, d, h); casillasCambiadas(true); pintarCasillas();
+  } });
+  document.getElementById("anadir-casilla").addEventListener("click", function(){
+    var usados = {};
+    datos.casillas.forEach(function(c){ usados[c.color] = true; });
+    var libre = COLORES.filter(function(c){ return !usados[c]; })[0] || "azul";
+    datos.casillas.push({id: "k" + Date.now().toString(36), nombre: "", color: libre, dia: false});
+    casillasCambiadas(true);
+    pintarCasillas();
+    var campos = contCasillas.querySelectorAll('input[type="text"]');
+    if(campos.length) campos[campos.length-1].focus();
+  });
+
   Array.prototype.forEach.call(document.querySelectorAll("[data-anadir]"), function(boton){
     boton.addEventListener("click", function(){
       var nombre = boton.getAttribute("data-anadir");
-      datos[nombre].push({cat:"",t:"",c:false,b:false,h:false});
+      datos[nombre].push(filaNueva());
       guardar(datos);
       pintar(nombre);
       var campos = contenedores[nombre].querySelectorAll('input[type="text"]');
@@ -737,7 +892,12 @@
       mostrarAviso("Se sustituirá todo lo actual.", aplicar, "Importar");
       function aplicar(){
       datos = {
-        lecturas: nuevo.lecturas.map(function(f){ return {cat:String(f.cat||""), t:String(f.t||""), c:!!f.c, b:!!f.b, h:!!f.h}; }),
+        lecturas: nuevo.lecturas.map(function(f){
+          var fila = {cat:String((f && f.cat)||""), t:String((f && f.t)||"")};
+          Object.keys(f || {}).forEach(function(k){ if(k !== "cat" && k !== "t" && typeof f[k] === "boolean") fila[k] = f[k]; });
+          return fila;
+        }),
+        casillas: limpiarCasillas(nuevo.casillas) || datos.casillas,
         leteratura: !!nuevo.leteratura,
         excel: Array.isArray(nuevo.excel) ? nuevo.excel.map(function(f){ return {cat:String(f.cat||""), ult:String(f.ult||""), op:String(f.op||"")}; }) : filasExcel(5),
         notasExcel: typeof nuevo.notasExcel === "string" ? nuevo.notasExcel : "",
@@ -748,6 +908,8 @@
       guardar(datos);
       pintar("lecturas");
       pintarExcel();
+      if(!gestor.classList.contains("oculto")) pintarCasillas();
+      ponerTituloDia();
       leteratura.checked = datos.leteratura;
       notasExcel.value = datos.notasExcel;
       notas.value = datos.notas;
@@ -758,18 +920,35 @@
     lector.readAsText(archivo);
   });
 
-  document.getElementById("nuevodia").addEventListener("click", function(){
+  var botonDia = document.getElementById("nuevodia");
+  function casillasDia(){ return datos.casillas.filter(function(c){ return c.dia; }); }
+  function nombresDia(){
+    var n = casillasDia().map(function(c){ return c.nombre || "sin nombre"; });
+    if(n.length <= 1) return n.join("");
+    return n.slice(0, -1).join(", ") + " y " + n[n.length-1];
+  }
+  function ponerTituloDia(){
+    var n = nombresDia();
+    botonDia.title = n ? "Desmarca las casillas de " + n + " de la lista" : "Ninguna casilla tiene marcado «Nuevo día»";
+  }
+  ponerTituloDia();
+  botonDia.addEventListener("click", function(){
+    var ids = casillasDia().map(function(c){ return c.id; });
+    if(!ids.length){
+      mostrarAviso("Ninguna casilla se desmarca sola. Márcalo en Gestionar casillas.");
+      return;
+    }
     var previo = {
-      lecturas: datos.lecturas.map(function(f){ return f.h; }),
+      lecturas: datos.lecturas.map(function(f){ var o = {}; ids.forEach(function(id){ o[id] = f[id]; }); return o; }),
       leteratura: datos.leteratura
     };
-    datos.lecturas.forEach(function(f){ f.h = false; });
+    datos.lecturas.forEach(function(f){ ids.forEach(function(id){ f[id] = false; }); });
     datos.leteratura = false;
     guardar(datos);
     pintar("lecturas");
     leteratura.checked = false;
-    mostrarAviso("Día nuevo. Montaña a cero.", function(){
-      previo.lecturas.forEach(function(v,i){ if(datos.lecturas[i]) datos.lecturas[i].h = v; });
+    mostrarAviso("Día nuevo. " + nombresDia() + " a cero.", function(){
+      previo.lecturas.forEach(function(o,i){ if(datos.lecturas[i]) ids.forEach(function(id){ datos.lecturas[i][id] = o[id]; }); });
       datos.leteratura = previo.leteratura;
       guardar(datos);
       pintar("lecturas");
