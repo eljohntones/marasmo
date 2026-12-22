@@ -215,9 +215,9 @@
   .controles .mueve:not(:disabled):hover,.controles .mueve:focus-visible{color:var(--azul);outline:none}
 
   .tabla{overflow-x:auto;-webkit-overflow-scrolling:touch}
-  .rejilla{min-width:460px}
+  .rejilla{min-width:496px}
   .excel{
-    display:grid;grid-template-columns:30px 1fr 1fr 1fr 26px;
+    display:grid;grid-template-columns:30px 30px 1fr 1fr 1fr 26px;
     align-items:center;gap:6px;
     border-bottom:1px solid var(--ink-12);
   }
@@ -227,6 +227,13 @@
   }
   .excel input[type="text"]::placeholder{color:var(--ink-30)}
   .excel input[type="text"]:focus{outline:none;box-shadow:inset 0 -2px 0 var(--azul)}
+
+  /* Punto para señalar una sola línea */
+  .senal{appearance:none;background:none;border:0;padding:0;width:30px;height:44px;display:grid;place-items:center;cursor:pointer;border-radius:6px}
+  .senal::before{content:"";width:18px;height:18px;border-radius:50%;border:2px solid var(--ink-30);transition:background-color .12s ease,border-color .12s ease}
+  .senal:hover::before{border-color:var(--naranja)}
+  .senal[aria-pressed="true"]::before{background:var(--naranja);border-color:var(--naranja)}
+  .senal:focus-visible{outline:2px solid var(--azul);outline-offset:-2px}
 
   /* Títulos de columna editables */
   .excel.cabecera input[type="text"]{font-size:14px;font-weight:600;color:var(--ink-60);padding:8px 2px;text-overflow:ellipsis}
@@ -617,6 +624,7 @@
     var cab = document.getElementById("cabecera-excel");
     cab.innerHTML = "";
     cab.appendChild(document.createElement("span"));
+    cab.appendChild(document.createElement("span"));
     COLUMNAS.forEach(function(col, k){
       var campo = document.createElement("input");
       campo.type = "text";
@@ -648,6 +656,23 @@
     datos.excel.forEach(function(fila, i){
       var div = document.createElement("div");
       div.className = "excel";
+      var senal = document.createElement("button");
+      senal.type = "button";
+      senal.className = "senal";
+      senal.title = "Señalar esta línea";
+      senal.setAttribute("aria-label", "Señalar la fila " + (i+1));
+      senal.setAttribute("aria-pressed", fila.m ? "true" : "false");
+      // Solo una línea señalada: al tocar otra se apaga la anterior; al tocar la misma, se apaga.
+      senal.addEventListener("click", function(){
+        var encender = !fila.m;
+        datos.excel.forEach(function(f){ delete f.m; });
+        if(encender) fila.m = true;
+        guardar(datos);
+        Array.prototype.forEach.call(contExcel.querySelectorAll(".senal"), function(b){
+          b.setAttribute("aria-pressed", b === senal && encender ? "true" : "false");
+        });
+      });
+      div.appendChild(senal);
       div.appendChild(MarasmoArrastrar.asa("Arrastrar fila " + (i+1) + " de The Excel"));
 
       COLUMNAS.forEach(function(col){
@@ -947,7 +972,14 @@
         }),
         casillas: limpiarCasillas(nuevo.casillas) || datos.casillas,
         leteratura: !!nuevo.leteratura,
-        excel: Array.isArray(nuevo.excel) ? nuevo.excel.map(function(f){ return {cat:String(f.cat||""), ult:String(f.ult||""), op:String(f.op||"")}; }) : filasExcel(5),
+        excel: Array.isArray(nuevo.excel) ? (function(){
+          var hay = false;
+          return nuevo.excel.map(function(f){
+            var o = {cat:String(f.cat||""), ult:String(f.ult||""), op:String(f.op||"")};
+            if(f.m === true && !hay){ o.m = true; hay = true; }
+            return o;
+          });
+        })() : filasExcel(5),
         columnasExcel: limpiarColumnas(nuevo.columnasExcel || datos.columnasExcel),
         notasExcel: typeof nuevo.notasExcel === "string" ? nuevo.notasExcel : "",
         notas: typeof nuevo.notas === "string" ? nuevo.notas : "",
