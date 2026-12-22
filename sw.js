@@ -1,5 +1,5 @@
 /* Marasmo · service worker. Red primero (así una actualización llega al recargar) y caché de respaldo sin conexión. */
-const VERSION = 'marasmo-v1.8.0';
+const VERSION = 'marasmo-v1.8.1';
 const CORE = [
   './', 'index.html', 'trabajo.html', 'familia.html', 'bebe.html', 'magia.html', 'lecturas.html', 'listas.html', 'teleprompter.html', 'apps.html',
   'js/shim.js', 'js/sync.js', 'js/shell.js', 'js/arrastrar.js', 'js/textos.js',

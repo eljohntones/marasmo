@@ -7,7 +7,7 @@ Varias apps personales en una sola web que funciona en el móvil y en el ordenad
 | Trabajo | `trabajo.html` | Curródromo (jornada, tareas rápidas, avisos del mes), Autónomo Paradise (encargos, entrega, factura, cobro), Agenda, Teleprompter (`teleprompter.html`, copia de eljohntones/teleprompter con los guiones sincronizados) y Textos (procesador sencillo con descarga en Word, PDF, Markdown, HTML y texto) |
 | Familia | `familia.html` | El familiómetro: compra, citas médicas, agenda, menú semanal, teléfonos y notas |
 | Bebé | `bebe.html` | Diario del bebé: tareas, lactancia, peso y talla, pañales, sueño, salud |
-| Lecturas | `lecturas.html` | Lecturódromo: lista de lecturas (tipo, título, cómic, biblioteca, montaña), The Excel y notas |
+| Lecturas | `lecturas.html` | Lecturódromo: lista de lecturas (tipo, título y casillas que se gestionan desde la app), The Excel (con títulos de columna editables) y notas |
 | Listas | `listas.html` | Listas propias (cada una, una pestaña que se crea, renombra, mueve y borra) con elementos que se tachan |
 | Apps | `apps.html` | Catálogo de todas las apps creadas, dentro y fuera de Marasmo, con «Abrir» y «Modificar» (recuadro con la petición empezada; abre una sesión nueva de Claude con el texto y el repositorio, o la copia para esta conversación). La lista está en `APPS`, dentro del propio archivo |
 | Magia | `magia.html` | Lista de trucos: título, enlace, estudiado y categoría (las categorías se pueden añadir, renombrar y quitar) |

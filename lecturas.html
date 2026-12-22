@@ -228,6 +228,12 @@
   .excel input[type="text"]::placeholder{color:var(--ink-30)}
   .excel input[type="text"]:focus{outline:none;box-shadow:inset 0 -2px 0 var(--azul)}
 
+  /* Títulos de columna editables */
+  .excel.cabecera input[type="text"]{font-size:14px;font-weight:600;color:var(--ink-60);padding:8px 2px;text-overflow:ellipsis}
+  .excel.cabecera input[type="text"]::placeholder{color:var(--ink-60);opacity:1}
+  .excel.cabecera input[type="text"]:hover{box-shadow:inset 0 -1px 0 var(--ink-30)}
+  .excel.cabecera input[type="text"]:focus{color:var(--ink);box-shadow:inset 0 -2px 0 var(--azul)}
+
   h2.apunte{margin-top:22px}
   #notas-excel{min-height:26vh}
 
@@ -352,7 +358,7 @@
   <div id="panel-excel" role="tabpanel" aria-labelledby="tab-excel" class="oculto">
     <div class="tabla">
       <div class="rejilla">
-        <div class="excel cabecera"><span></span><span>Categorías</span><span>Últimos leídos</span><span>Opciones</span><span></span></div>
+        <div class="excel cabecera" id="cabecera-excel"></div>
         <div id="lista-excel"></div>
       </div>
     </div>
@@ -596,6 +602,46 @@
 
   var contExcel = document.getElementById("lista-excel");
   var COLUMNAS = [["cat","Categorías"],["ult","Últimos leídos"],["op","Opciones"]];
+  // Títulos que les pone el usuario; una columna sin título propio usa el de fábrica.
+  function limpiarColumnas(c){
+    var out = {};
+    COLUMNAS.forEach(function(col){
+      var v = c && typeof c[col[0]] === "string" ? c[col[0]].trim().slice(0, 40) : "";
+      if(v && v !== col[1]) out[col[0]] = v;
+    });
+    return out;
+  }
+  datos.columnasExcel = limpiarColumnas(datos.columnasExcel);
+  function tituloColumna(col){ return datos.columnasExcel[col[0]] || col[1]; }
+  function pintarCabeceraExcel(){
+    var cab = document.getElementById("cabecera-excel");
+    cab.innerHTML = "";
+    cab.appendChild(document.createElement("span"));
+    COLUMNAS.forEach(function(col, k){
+      var campo = document.createElement("input");
+      campo.type = "text";
+      campo.maxLength = 40;
+      campo.value = tituloColumna(col);
+      campo.placeholder = col[1];
+      campo.title = "Toca para cambiar el título; vacío, vuelve a «" + col[1] + "»";
+      campo.setAttribute("aria-label", "Título de la columna " + (k+1));
+      campo.addEventListener("input", function(){
+        var c = Object.assign({}, datos.columnasExcel);
+        c[col[0]] = campo.value;
+        datos.columnasExcel = limpiarColumnas(c);
+        guardar(datos);
+        // Las casillas vacías de la columna muestran su título.
+        Array.prototype.forEach.call(contExcel.querySelectorAll('input[data-col="' + col[0] + '"]'), function(x, i){
+          x.placeholder = tituloColumna(col);
+          x.setAttribute("aria-label", tituloColumna(col) + ", fila " + (i+1));
+        });
+      });
+      campo.addEventListener("keydown", function(e){ if(e.key === "Enter" || e.key === "Escape") campo.blur(); });
+      campo.addEventListener("blur", function(){ campo.value = tituloColumna(col); });
+      cab.appendChild(campo);
+    });
+    cab.appendChild(document.createElement("span"));
+  }
 
   function pintarExcel(){
     contExcel.innerHTML = "";
@@ -608,8 +654,9 @@
         var campo = document.createElement("input");
         campo.type = "text";
         campo.value = fila[col[0]] || "";
-        campo.placeholder = col[1];
-        campo.setAttribute("aria-label", col[1] + ", fila " + (i+1));
+        campo.dataset.col = col[0];
+        campo.placeholder = tituloColumna(col);
+        campo.setAttribute("aria-label", tituloColumna(col) + ", fila " + (i+1));
         campo.addEventListener("input", function(){
           datos.excel[i][col[0]] = campo.value;
           guardar(datos);
@@ -642,6 +689,7 @@
   });
 
   pintar("lecturas");
+  pintarCabeceraExcel();
   pintarExcel();
   MarasmoArrastrar(contenedores.lecturas, { item: ".fila2", asa: ".asa", alMover: function(d, h){
     MarasmoArrastrar.mueve(datos.lecturas, d, h); guardar(datos); pintar("lecturas");
@@ -900,6 +948,7 @@
         casillas: limpiarCasillas(nuevo.casillas) || datos.casillas,
         leteratura: !!nuevo.leteratura,
         excel: Array.isArray(nuevo.excel) ? nuevo.excel.map(function(f){ return {cat:String(f.cat||""), ult:String(f.ult||""), op:String(f.op||"")}; }) : filasExcel(5),
+        columnasExcel: limpiarColumnas(nuevo.columnasExcel || datos.columnasExcel),
         notasExcel: typeof nuevo.notasExcel === "string" ? nuevo.notasExcel : "",
         notas: typeof nuevo.notas === "string" ? nuevo.notas : "",
         pestanas: Array.isArray(nuevo.pestanas) ? nuevo.pestanas : datos.pestanas,
@@ -907,6 +956,7 @@
       };
       guardar(datos);
       pintar("lecturas");
+      pintarCabeceraExcel();
       pintarExcel();
       if(!gestor.classList.contains("oculto")) pintarCasillas();
       ponerTituloDia();
