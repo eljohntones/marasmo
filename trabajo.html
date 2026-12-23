@@ -443,6 +443,7 @@ input.tx-titulo { font: 800 clamp(1.35rem, 3.4vw, 1.8rem)/1.2 var(--font-display
 
 <script src="js/shim.js"></script>
 <script src="js/arrastrar.js"></script>
+<script src="js/tablas.js"></script>
 <script src="js/textos.js"></script>
 <script>
 (function () {
@@ -588,6 +589,14 @@ input.tx-titulo { font: 800 clamp(1.35rem, 3.4vw, 1.8rem)/1.2 var(--font-display
 
   function showBanner(text) { var b = $("banner"); b.textContent = text; b.hidden = !text; }
 
+  /* ---------- pestañas que crea el usuario («Pestaña default») ---------- */
+  var T = MarasmoTablas({
+    bloque: "trabajo", barra: $("tabs"), idNativa: function (b) { return b.dataset.id; },
+    boton: document.querySelector("header"), despuesDe: document.querySelector(".tabs-fila"),
+    nativo: ["#newday", "#sheet", "#ap", "#ag", "#tx", "#tp", "#quick-wrap", "#notes-wrap", "#avisos"],
+    alCerrar: function () { renderTabs(); }
+  });
+
   /* ---------- pintado ---------- */
   function renderTabs() {
     var box = $("tabs"); box.textContent = "";
@@ -602,6 +611,7 @@ input.tx-titulo { font: 800 clamp(1.35rem, 3.4vw, 1.8rem)/1.2 var(--font-display
       box.appendChild(b);
     });
     $("sheet").setAttribute("aria-labelledby", "tab-" + active);
+    T.pintar();
   }
 
   function field(row, name, placeholder, type) {
@@ -888,11 +898,11 @@ input.tx-titulo { font: 800 clamp(1.35rem, 3.4vw, 1.8rem)/1.2 var(--font-display
   }
 
   /* ---------- eventos fijos ---------- */
-  MarasmoArrastrar($("tabs"), { item: 'button[role="tab"]', mantener: 350, horizontal: true, alMover: function () {
-    state.pestanas.orden = Array.prototype.map.call($("tabs").querySelectorAll('button[role="tab"]'), function (b) { return b.dataset.id; });
+  MarasmoArrastrar($("tabs"), T.arrastrar({ item: 'button[role="tab"]', mantener: 350, horizontal: true, alMover: function () {
+    state.pestanas.orden = Array.prototype.map.call($("tabs").querySelectorAll('button[role="tab"]:not([data-mt])'), function (b) { return b.dataset.id; });
     touch("pestanas"); renderTabs();
-  } });
-  MarasmoRenombrar($("tabs"), {
+  } }));
+  MarasmoRenombrar($("tabs"), T.renombrar({
     item: 'button[role="tab"]',
     id: function (b) { return b.dataset.id; },
     nombre: function (b) { return b.textContent; },
@@ -902,7 +912,8 @@ input.tx-titulo { font: 800 clamp(1.35rem, 3.4vw, 1.8rem)/1.2 var(--font-display
       if (v) n[id] = v.slice(0, 40); else delete n[id];
       state.pestanas.nombres = n; touch("pestanas"); renderAll();
     }
-  });
+  }));
+  T.iniciar();
   MarasmoArrastrar($("rows"), { item: ".row", asa: ".asa", alMover: function (d, h) {
     MarasmoArrastrar.mueve(state[active].rows, d, h); touch(active); renderRows();
   } });

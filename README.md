@@ -22,6 +22,7 @@ GitHub Pages gratis exige repositorio público. **Nada personal puede entrar en 
 - **Instalable.** `manifest.webmanifest` + `sw.js`. En el móvil: menú del navegador → «Añadir a pantalla de inicio».
 - **Pestañas a tu gusto.** Todas las pestañas (las de arriba y las de dentro de cada bloque) se mueven arrastrándolas (en el móvil, manteniéndolas pulsadas) y se renombran con doble clic.
 - **Ordenar arrastrando.** Las listas tienen un asa (⠿) para mover filas con el ratón o con el dedo (`js/arrastrar.js`).
+- **Pestaña default.** El botón del título de cada bloque crea una pestaña propia con una tabla de cinco líneas y tres columnas: nombre, títulos, celdas, líneas, número de columnas (1 a 6), punto delante y apuntes se cambian desde la app (`js/tablas.js`, datos en `tablas-<bloque>/…`).
 - **Copia de seguridad.** ⚙ → «Descargar copia» / «Importar copia» (un `.json`).
 - **Sincronización opcional.** ⚙ → pega la configuración de tu proyecto de Firebase y entra con correo y contraseña. Los datos van a `users/<tu uid>/docs/…` y las reglas (`firestore.rules`) impiden que nadie más los lea. La configuración se guarda solo en tu navegador, nunca en el repo.
 - **Nombres de la familia.** En Familia → Notas → «Quién sale en citas y agenda». Se guardan con tus datos, no en el código.

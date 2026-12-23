@@ -13,6 +13,9 @@
 body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 "Hanken Grotesk", -apple-system, "Segoe UI", Arial, sans-serif; padding: 28px 16px 64px; }
 .wrap { max-width: 1100px; margin: 0 auto; }
 h1 { font-weight: 500; font-size: clamp(2rem, 6vw, 3rem); line-height: 1.05; margin: 0 0 10px; }
+.cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; margin-bottom: 10px; }
+.cab h1 { margin: 0; }
+#tabs { margin-bottom: 16px; }
 h2 { font-weight: 500; font-size: 1.5rem; margin: 36px 0 14px; padding-top: 14px; border-top: 1px solid var(--ink); }
 .sub { color: var(--soft); margin: 0; max-width: 64ch; }
 .apps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px; }
@@ -43,7 +46,9 @@ dialog { position: fixed; }
 </style></head>
 <body>
 <div class="wrap">
-  <h1>Apps</h1>
+  <div class="cab"><h1>Apps</h1></div>
+  <nav class="mt-tabs" id="tabs" role="tablist" aria-label="Pestañas de Apps" hidden><button type="button" role="tab" id="tab-catalogo" data-id="catalogo" aria-selected="true" aria-controls="panel-catalogo">Catálogo</button></nav>
+  <div id="panel-catalogo" role="tabpanel" aria-labelledby="tab-catalogo">
   <p class="sub">Todo lo que hemos creado, en un solo sitio. «Abrir» lleva a la app. «Modificar» te deja escribir el cambio y lo manda a Claude con todo lo necesario para que sepa qué app tocar.</p>
   <div id="catalogo"></div>
   <details>
@@ -51,6 +56,7 @@ dialog { position: fixed; }
     <p class="nota">Las primeras versiones, publicadas en Claude antes de pasar a Marasmo. Siguen abiertas por si quieres consultarlas, pero las que se actualizan son las de arriba.</p>
     <ul class="antiguas" id="antiguas"></ul>
   </details>
+  </div>
 </div>
 <dialog id="dlg" aria-labelledby="dlg-t">
   <button type="button" class="cerrar" aria-label="Cerrar">×</button>
@@ -64,6 +70,9 @@ dialog { position: fixed; }
   <p class="nota" id="dlg-nota"></p>
 </dialog>
 <p id="aviso" role="status" hidden></p>
+<script src="js/shim.js"></script>
+<script src="js/arrastrar.js"></script>
+<script src="js/tablas.js"></script>
 <script>
 (function () {
   // Conversación con Claude donde se hacen los cambios.
@@ -75,7 +84,7 @@ dialog { position: fixed; }
   // contexto: dónde vive el código, para que Claude sepa qué tocar.
   var APPS = [
     { nombre: 'Marasmo utilitario', grupo: 'marasmo', donde: 'La app entera', seccion: 'trabajo',
-      que: 'La app que lo reúne todo: bloques, pestañas, sincronización entre dispositivos e instalación.',
+      que: 'La app que lo reúne todo: bloques, pestañas (también las tuyas, con «Pestaña default»), sincronización entre dispositivos e instalación.',
       contexto: 'Marasmo utilitario en general (repo eljohntones/marasmo, https://eljohntones.github.io/marasmo/)', repo: 'eljohntones/marasmo' },
     { nombre: 'Curródromo', grupo: 'marasmo', donde: 'Trabajo', seccion: 'trabajo',
       que: 'El trabajo diario: pestañas de jornada con tareas, horas y enlaces, notas, «Brand New Day!», agenda y procesador de textos.',
@@ -189,6 +198,18 @@ dialog { position: fixed; }
     var m = e.target.closest('.app .modificar');
     if (m) abrirDlg(APPS[+m.dataset.i]);
   });
+
+  // Pestañas que crea el usuario («Pestaña default»). La barra solo se ve cuando hay alguna.
+  var tabs = document.getElementById('tabs');
+  var T = MarasmoTablas({
+    bloque: 'apps', barra: tabs, idNativa: function (b) { return b.dataset.id; },
+    boton: document.querySelector('.cab'), despuesDe: tabs, nativo: ['#panel-catalogo'],
+    alCerrar: function () { document.getElementById('tab-catalogo').setAttribute('aria-selected', 'true'); },
+    alCambiar: function () { tabs.hidden = !T.hay(); }
+  });
+  MarasmoArrastrar(tabs, T.arrastrar({ item: 'button[role="tab"]', mantener: 350, horizontal: true, alMover: function () {} }));
+  MarasmoRenombrar(tabs, T.renombrar({ item: 'button[data-mt]', id: function () {}, nombre: function () {}, activa: function () { return null; }, alCambiar: function () {} }));
+  T.iniciar();
 })();
 </script>
 </body></html>
