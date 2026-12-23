@@ -136,6 +136,7 @@ h1 { font: 800 clamp(2rem, 6vw, 3rem)/1 var(--font-display); letter-spacing: -0.
 
 <script src="js/shim.js"></script>
 <script src="js/arrastrar.js"></script>
+<script src="js/tablas.js"></script>
 <script>
 (function () {
   var PATH = "listas/datos", LS_KEY = "listas-local", LS_TAB = "listas:abierta";
@@ -192,6 +193,14 @@ h1 { font: 800 clamp(2rem, 6vw, 3rem)/1 var(--font-display); letter-spacing: -0.
     });
   }
 
+  /* ---------- pestañas que crea el usuario («Pestaña default») ---------- */
+  var T = MarasmoTablas({
+    bloque: "listas", barra: $("tabs"), idNativa: function (b) { return b.dataset.id; },
+    boton: document.querySelector("header"), despuesDe: $("tabs-fila"), nativo: ["#panel", "#inicio"],
+    alCerrar: function () { renderTabs(); }, alCambiar: function () { verBarra(); }
+  });
+  function verBarra() { $("tabs-fila").hidden = !state.listas.length && !T.hay(); }
+
   /* ---------- pestañas = listas ---------- */
   function renderTabs() {
     var box = $("tabs"); box.textContent = "";
@@ -203,11 +212,13 @@ h1 { font: 800 clamp(2rem, 6vw, 3rem)/1 var(--font-display); letter-spacing: -0.
       b.addEventListener("click", function () { if (activa !== l.id) { abrir(l.id); } });
       box.appendChild(b);
     });
+    T.pintar();
   }
-  MarasmoArrastrar($("tabs"), { item: 'button[role="tab"]', mantener: 350, horizontal: true, alMover: function (d, h) {
-    MarasmoArrastrar.mueve(state.listas, d, h); touch(); renderTabs();
-  } });
-  MarasmoRenombrar($("tabs"), {
+  MarasmoArrastrar($("tabs"), T.arrastrar({ item: 'button[role="tab"]', mantener: 350, horizontal: true, alMover: function () {
+    var ids = Array.prototype.map.call($("tabs").querySelectorAll('button[role="tab"]:not([data-mt])'), function (b) { return b.dataset.id; });
+    state.listas.sort(function (a, b) { return ids.indexOf(a.id) - ids.indexOf(b.id); }); touch(); renderTabs();
+  } }));
+  MarasmoRenombrar($("tabs"), T.renombrar({
     item: 'button[role="tab"]',
     id: function (b) { return b.dataset.id; },
     nombre: function (b) { return b.textContent; },
@@ -216,8 +227,8 @@ h1 { font: 800 clamp(2rem, 6vw, 3rem)/1 var(--font-display); letter-spacing: -0.
       var l = state.listas.filter(function (x) { return x.id === id; })[0]; if (!l) return;
       l.nombre = (v || "Lista").slice(0, 40); touch(); renderTabs();
     }
-  });
-  function abrir(id) { activa = id; lsSet(LS_TAB, id); borrarListo(false); render(); }
+  }));
+  function abrir(id) { T.cerrar(); activa = id; lsSet(LS_TAB, id); borrarListo(false); render(); }
   function nueva() {
     var n = state.listas.length + 1, nombre = "Lista " + n;
     while (state.listas.some(function (l) { return l.nombre === nombre; })) nombre = "Lista " + (++n);
@@ -340,11 +351,12 @@ h1 { font: 800 clamp(2rem, 6vw, 3rem)/1 var(--font-display); letter-spacing: -0.
   function render() {
     if (!lista() && state.listas.length) activa = state.listas[0].id;
     var hay = state.listas.length > 0;
-    $("tabs-fila").hidden = !hay; $("panel").hidden = !hay; $("inicio").hidden = hay;
+    verBarra(); $("panel").hidden = !hay; $("inicio").hidden = hay;
     renderTabs();
     if (hay) { $("panel").setAttribute("aria-labelledby", "tab-" + activa); renderItems(); }
   }
   render();
+  T.iniciar();
 
   /* ---------- conexión ---------- */
   function startLocal() {

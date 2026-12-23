@@ -155,6 +155,7 @@ input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible
 
 <script src="js/shim.js"></script>
 <script src="js/arrastrar.js"></script>
+<script src="js/tablas.js"></script>
 <script>
 (function () {
   var TABS = [{ id: "trucos", label: "Lista de trucos" }];
@@ -247,6 +248,12 @@ input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible
       return (i < 0 ? 100 + TABS.indexOf(a) : i) - (j < 0 ? 100 + TABS.indexOf(b) : j);
     });
   }
+  // Pestañas que crea el usuario («Pestaña default»).
+  var T = MarasmoTablas({
+    bloque: "magia", barra: $("tabs"), idNativa: function (b) { return b.dataset.id; },
+    boton: document.querySelector("header"), despuesDe: $("tabs"), nativo: ["#panel-trucos"],
+    alCerrar: function () { renderTabs(); }
+  });
   function renderTabs() {
     var box = $("tabs"); box.textContent = "";
     tabsOrdenados().forEach(function (t) {
@@ -257,12 +264,13 @@ input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible
       b.addEventListener("click", function () { if (active !== t.id) { active = t.id; renderTabs(); } });
       box.appendChild(b);
     });
+    T.pintar();
   }
-  MarasmoArrastrar($("tabs"), { item: 'button[role="tab"]', mantener: 350, horizontal: true, alMover: function () {
-    state.config.pestanas.orden = Array.prototype.map.call($("tabs").querySelectorAll('button[role="tab"]'), function (b) { return b.dataset.id; });
+  MarasmoArrastrar($("tabs"), T.arrastrar({ item: 'button[role="tab"]', mantener: 350, horizontal: true, alMover: function () {
+    state.config.pestanas.orden = Array.prototype.map.call($("tabs").querySelectorAll('button[role="tab"]:not([data-mt])'), function (b) { return b.dataset.id; });
     touch("config"); renderTabs();
-  } });
-  MarasmoRenombrar($("tabs"), {
+  } }));
+  MarasmoRenombrar($("tabs"), T.renombrar({
     item: 'button[role="tab"]',
     id: function (b) { return b.dataset.id; },
     nombre: function (b) { return b.textContent; },
@@ -272,7 +280,7 @@ input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible
       if (v) n[id] = v.slice(0, 40); else delete n[id];
       state.config.pestanas.nombres = n; touch("config"); renderTabs();
     }
-  });
+  }));
 
   /* ---------- lista de trucos ---------- */
   function keepFocus(box, fn) {
@@ -458,6 +466,7 @@ input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible
 
   function renderTodo() { renderTabs(); renderFiltro(); renderLista(); renderCats(); }
   renderTodo();
+  T.iniciar();
 
   /* ---------- conexión ---------- */
   function startLocal() {

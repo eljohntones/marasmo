@@ -412,6 +412,7 @@ fieldset:disabled .asa { visibility: hidden; }
 
 <script src="js/shim.js"></script>
 <script src="js/arrastrar.js"></script>
+<script src="js/tablas.js"></script>
 <script>
 (() => {
   const $ = (s) => document.querySelector(s);
@@ -742,6 +743,7 @@ fieldset:disabled .asa { visibility: hidden; }
   });
 
   /* ---------- Orden de las pestañas (se guarda con las notas) ---------- */
+  let T = null;
   function ordenarPestanas() {
     const barra = document.querySelector(".tabs"), d = state.notas.get("pestanas") || {};
     if (!barra) return;
@@ -754,6 +756,7 @@ fieldset:disabled .asa { visibility: hidden; }
       s.textContent = n[id] || base;
       const h = $("#panel-" + id + " h2"); if (h) h.textContent = n[id] || base;
     });
+    T.pintar();
   }
 
   /* ---------- Notas ---------- */
@@ -980,7 +983,13 @@ fieldset:disabled .asa { visibility: hidden; }
     if (tx) b.replaceChild(s, tx); else b.prepend(s);
     nombresBase[b.dataset.tab] = s.textContent;
   });
-  MarasmoRenombrar(barraTabs, {
+  // Pestañas que crea el usuario («Pestaña default»).
+  T = MarasmoTablas({
+    bloque: "familia", barra: barraTabs, clase: "tab", idNativa: (b) => b.dataset.tab,
+    boton: document.querySelector(".brand"), despuesDe: $("#todo"), nativo: ["#todo"],
+    alCerrar: () => abrir(lsGet("casa-en-orden:tab"))
+  });
+  MarasmoRenombrar(barraTabs, T.renombrar({
     item: ".tab",
     id: (b) => b.dataset.tab,
     nombre: (b) => b.querySelector(".tab-nombre").textContent,
@@ -991,10 +1000,10 @@ fieldset:disabled .asa { visibility: hidden; }
       editar("notas", "pestanas", { nombres: n });
       ordenarPestanas();
     }
-  });
-  MarasmoArrastrar(barraTabs, { item: ".tab", mantener: 350, horizontal: true, alMover: () => {
-    editar("notas", "pestanas", { orden: [...barraTabs.querySelectorAll(".tab")].map((b) => b.dataset.tab) });
-  } });
+  }));
+  MarasmoArrastrar(barraTabs, T.arrastrar({ item: ".tab", mantener: 350, horizontal: true, alMover: () => {
+    editar("notas", "pestanas", { orden: [...barraTabs.querySelectorAll(".tab[data-tab]")].map((b) => b.dataset.tab) });
+  } }));
   function abrir(tab, foco) {
     if (!TABS.includes(tab)) tab = "compra";
     for (const t of TABS) {
@@ -1007,17 +1016,19 @@ fieldset:disabled .asa { visibility: hidden; }
     if (foco) $("#tab-" + tab).focus();
   }
   document.querySelector(".tabs").addEventListener("click", (e) => {
-    const b = e.target.closest(".tab");
+    const b = e.target.closest(".tab[data-tab]");
     if (b) { abrir(b.dataset.tab); try { history.replaceState(null, "", "#" + b.dataset.tab); } catch {} }
   });
   document.querySelector(".tabs").addEventListener("keydown", (e) => {
     if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
-    const orden = [...barraTabs.querySelectorAll(".tab")].map((b) => b.dataset.tab);
+    if (T.abierta()) return;
+    const orden = [...barraTabs.querySelectorAll(".tab[data-tab]")].map((b) => b.dataset.tab);
     const i = orden.findIndex((t) => $("#tab-" + t).getAttribute("aria-selected") === "true");
     abrir(orden[(i + (e.key === "ArrowRight" ? 1 : orden.length - 1)) % orden.length], true);
   });
-  window.addEventListener("hashchange", () => abrir(location.hash.slice(1)));
+  window.addEventListener("hashchange", () => { T.cerrar(); abrir(location.hash.slice(1)); });
   abrir(TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : lsGet("casa-en-orden:tab") || "compra");
+  T.iniciar();
 
   filtro = lsGet("casa-en-orden:filtro") || "";
   pintarFiltro();
