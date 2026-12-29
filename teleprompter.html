@@ -103,6 +103,20 @@ kbd{font:inherit;border:1px solid var(--line);border-radius:5px;padding:0 5px;ba
 #sheet p{margin:0;font-size:15px;color:#ccc;text-align:center;max-width:460px}
 #msg{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);background:rgba(20,20,20,.92);color:#fff;padding:14px 18px;border-radius:12px;max-width:min(460px,90%);font-size:15px;display:none;text-align:center}
 #msg.on{display:block}
+/* micrófono */
+.mic{border:1px solid var(--line);border-radius:12px;padding:12px;margin:14px 0 0;display:grid;gap:10px}
+.mic label.t{font-weight:700;font-size:15px}
+.mic .row{margin:0}.mic .row select{flex:1 1 190px}
+.mic .nr{display:flex;align-items:center;gap:8px;font-size:15px;min-height:40px}.mic .nr input{width:20px;height:20px;accent-color:var(--rec);flex:none}
+.mic .mute{margin:0}
+.lv{display:block;height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+.lv i{display:block;height:100%;width:100%;transform:scaleX(0);transform-origin:left;background:#2fa84f}
+.lv i.hot{background:var(--rec)}
+#micH{display:none;max-width:52vw;align-items:center;gap:7px}#view.cam #micH{display:inline-flex}
+#micH b{font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#micH .lv{width:46px;height:7px;background:rgba(255,255,255,.25);flex:none}
+#ctl select{min-height:48px;max-width:170px;flex:0 1 auto;border-radius:24px;border:1px solid rgba(255,255,255,.22);background:rgba(30,30,30,.85);color:#fff;font-weight:700}
+#ctl select option{background:#1b1b1b;color:#fff}
 #pipv{position:fixed;width:2px;height:2px;opacity:0;pointer-events:none;left:0;bottom:0}
 @media (prefers-reduced-motion:reduce){#recT::before{animation:none}#ctl{transition:none}}
 </style>
@@ -130,6 +144,13 @@ kbd{font:inherit;border:1px solid var(--line);border-radius:5px;padding:0 5px;ba
   <section class="card look" aria-label="Ajustes de lectura">
     <div class="pv" id="pv" aria-hidden="true"><div class="pvm" id="pvm"><div id="pvg"></div><div id="pvt"></div></div></div>
     <div class="set" id="set"></div>
+    <div class="mic">
+      <label class="t" for="mic">Micrófono para grabar</label>
+      <div class="row"><select id="mic"></select><button id="bMicT" type="button">Probar micrófono</button></div>
+      <span class="lv" id="micLv" hidden><i></i></span>
+      <p class="mute" id="micI" role="status">Conecta el micrófono y pulsa «Probar micrófono» para ver cuáles hay y si llega sonido.</p>
+      <label class="nr"><input type="checkbox" id="micNR"><span>Reducir ruido y subir la voz (mejor desactivado con un micrófono externo)</span></label>
+    </div>
     <button id="bReset" class="ghost" type="button">Restablecer ajustes</button>
     <details class="help">
       <summary>Modos, atajos y consejos</summary>
@@ -137,6 +158,7 @@ kbd{font:inherit;border:1px solid var(--line);border-radius:5px;padding:0 5px;ba
         <li><b>Empezar</b>: solo texto, a pantalla completa. Útil si grabas con otro dispositivo o usas un cristal de teleprompter (activa el espejo).</li>
         <li><b>Grabar con cámara</b>: el texto se superpone a la cámara frontal y la app graba el vídeo con sonido. El texto no sale en la grabación.</li>
         <li><b>Ventana flotante</b>: el texto pasa a una ventanita que queda por encima de la app de cámara de Android (experimental).</li>
+        <li><b>Micrófono</b>: elige cuál se usa en «Micrófono para grabar» o en la propia pantalla de grabación. Arriba verás su nombre y una barrita que se mueve al hablar.</li>
         <li>Toca la pantalla para pausar o seguir; arrastra para mover el texto.</li>
         <li>Teclado o mando Bluetooth: <kbd>Espacio</kbd> pausa, <kbd>↑</kbd><kbd>↓</kbd> velocidad, <kbd>←</kbd><kbd>→</kbd> retroceder o avanzar, <kbd>+</kbd><kbd>−</kbd> tamaño, <kbd>R</kbd> grabar, <kbd>Esc</kbd> salir.</li>
         <li>Pon la línea de lectura arriba, cerca de la cámara frontal: tu mirada se desvía menos del objetivo.</li>
@@ -159,7 +181,7 @@ kbd{font:inherit;border:1px solid var(--line);border-radius:5px;padding:0 5px;ba
   <div id="band"><div id="mir"><div id="guide"></div><div id="txt"></div><div id="fade"></div></div></div>
   <div id="cd"></div>
   <div id="bar"><i id="prog"></i></div>
-  <div id="hud"><span id="recT">0:00</span><span id="left">0:00</span></div>
+  <div id="hud"><span id="micH"><span class="lv"><i></i></span><b></b></span><span id="recT">0:00</span><span id="left">0:00</span></div>
   <div id="ctl">
     <button id="bX" type="button" aria-label="Salir"></button>
     <button id="bHome" type="button" aria-label="Volver al principio"></button>
@@ -170,6 +192,7 @@ kbd{font:inherit;border:1px solid var(--line);border-radius:5px;padding:0 5px;ba
     <button id="bMir" type="button" aria-label="Espejo"></button>
     <button id="bPip" type="button" aria-label="Ventana flotante"></button>
     <button id="bFlip" class="camonly" type="button" aria-label="Cambiar de cámara"></button>
+    <select id="micV" class="camonly" aria-label="Micrófono"></select>
     <button id="bRec" class="camonly" type="button" aria-label="Grabar o detener">REC</button>
   </div>
   <div id="sheet" hidden>
@@ -392,6 +415,7 @@ function tick() {
     }
   }
   render();
+  if (meter && view.classList.contains('cam')) pintaNivel($('#micH .lv i'));
   if (pipOn) drawPip(now);
 }
 function loop() { tick(); raf = requestAnimationFrame(loop); }
@@ -488,7 +512,7 @@ $('#bPip').addEventListener('click', () => pipOn ? (document.exitPictureInPictur
 $('#bFlip').addEventListener('click', async () => {
   if (rec && rec.state !== 'inactive') return flash('Detén la grabación antes de cambiar de cámara.');
   facing = facing === 'user' ? 'environment' : 'user';
-  try { stopCam(); await startCam(); } catch (e) { flash(camErr(e)); }
+  await reabrir();
 });
 $('#bRec').addEventListener('click', () => (rec && rec.state !== 'inactive') ? stopRec() : startRec());
 new ResizeObserver(() => { if (open) layout(); }).observe(band);
@@ -522,17 +546,126 @@ function camErr(e) {
   if (n === 'NotReadableError') return 'La cámara está ocupada por otra app. Ciérrala y vuelve a intentarlo.';
   return 'No se ha podido abrir la cámara' + (e && e.message ? ': ' + e.message : '.');
 }
+/* Micrófono. Nunca se pide cancelación de eco: con ella, Android abre el micrófono «de llamada», que suele
+   ser el del propio móvil aunque haya uno externo conectado. Sin ella, usa el mismo camino que la app de cámara. */
+const MICKEY = 'teleprompter-mic';                       // de este dispositivo: no se sincroniza
+let micP = {id:'', name:'', nr:false}, meter = null, micAviso = '';
+try { micP = {...micP, ...JSON.parse(localStorage.getItem(MICKEY) || '{}')}; } catch (e) {}
+const saveMic = () => { try { localStorage.setItem(MICKEY, JSON.stringify(micP)); } catch (e) {} };
+const NOMMIC = {'speakerphone':'Micrófono del móvil (altavoz)', 'headset earpiece':'Micrófono del móvil', 'wired headset':'Micrófono con cable', 'usb audio':'Micrófono USB', 'bluetooth headset':'Bluetooth'};
+const nomMic = l => NOMMIC[String(l).trim().toLowerCase()] || l;
+async function mics() {
+  try {
+    const l = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput' && d.label && d.deviceId && d.deviceId !== 'default' && d.deviceId !== 'communications');
+    // Al reconectarlo puede cambiar de identificador: se reconoce por el nombre.
+    if (micP.id && !l.find(d => d.deviceId === micP.id)) { const m = l.find(d => d.label === micP.name); if (m) { micP.id = m.deviceId; saveMic(); } }
+    return l;
+  } catch (e) { return []; }
+}
+async function listaMics() {
+  const l = await mics(), falta = micP.id && !l.find(d => d.deviceId === micP.id);
+  const h = '<option value="">Automático</option>' + l.map(d => `<option value="${esc(d.deviceId)}">${esc(nomMic(d.label))}</option>`).join('') + (falta ? `<option value="${esc(micP.id)}">${esc(nomMic(micP.name))} (no conectado)</option>` : '');
+  for (const x of [$('#mic'), $('#micV')]) { x.innerHTML = h; x.value = micP.id; }
+  return l;
+}
+// De lo que se quiere a lo que todos los móviles aceptan: algunos rechazan el micrófono «en bruto».
+function planesAudio() {
+  const nr = !!micP.nr, bruto = {echoCancellation:false, noiseSuppression:nr, autoGainControl:nr}, dev = micP.id ? {deviceId:{exact:micP.id}} : null;
+  return [...(dev ? [{...dev, ...bruto}, dev] : []), bruto, {echoCancellation:false}, true];
+}
+async function pedir(video) {
+  await mics();
+  let err;
+  for (const [i, audio] of planesAudio().entries()) {
+    try {
+      const x = await navigator.mediaDevices.getUserMedia(video ? {video, audio} : {audio});
+      micAviso = micP.id && i > 1 ? `No se ha podido usar «${nomMic(micP.name)}». Se usa el micrófono que elige Android.` : '';
+      return x;
+    } catch (e) { err = e; if (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError')) throw e; }
+  }
+  throw err;
+}
+function medir(str) {
+  pararMedir();
+  const t = str.getAudioTracks()[0], AC = window.AudioContext || window.webkitAudioContext; if (!t || !AC) return;
+  try {
+    const ac = new AC(), an = ac.createAnalyser(); an.fftSize = 1024; ac.createMediaStreamSource(new MediaStream([t])).connect(an); ac.resume().catch(() => {});
+    meter = {ac, an, b:new Float32Array(1024), v:0, desde:performance.now(), oido:false, t};
+  } catch (e) { meter = null; }
+}
+function pararMedir() { if (meter) { try { meter.ac.close(); } catch (e) {} meter = null; } }
+function pintaNivel(el) {
+  if (!meter) return;
+  meter.an.getFloatTimeDomainData(meter.b);
+  let m = 0; for (const v of meter.b) { const a = Math.abs(v); if (a > m) m = a; }
+  if (m > 0.0005) meter.oido = true;
+  const n = m > 0.001 ? clamp((20 * Math.log10(m) + 60) / 60, 0, 1) : 0;      // de −60 a 0 dB
+  meter.v = Math.max(n, meter.v * 0.92);
+  el.style.transform = `scaleX(${meter.v.toFixed(3)})`; el.classList.toggle('hot', m > 0.98);
+}
+const nombreActual = str => { const t = str && str.getAudioTracks()[0]; return t ? nomMic(t.label || 'Micrófono') : 'Sin micrófono'; };
+
+let prueba = null, pruebaR = 0;
+function finPrueba(txt) {
+  cancelAnimationFrame(pruebaR); if (prueba) { prueba.getTracks().forEach(t => t.stop()); prueba = null; pararMedir(); }
+  $('#micLv').hidden = true; $('#bMicT').textContent = 'Probar micrófono'; if (txt) $('#micI').textContent = txt;
+}
+async function probarMic() {
+  finPrueba();
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return finPrueba(camErr({name:'NoAPI'}));
+  let str;
+  try { str = await pedir(null); }
+  catch (e) { return finPrueba(e && e.name === 'NotAllowedError' ? camErr(e) : 'No se ha podido abrir el micrófono' + (e && e.message ? ': ' + e.message : '.')); }
+  if (open) { str.getTracks().forEach(t => t.stop()); return; }
+  prueba = str; await listaMics(); medir(str);
+  $('#micLv').hidden = false; $('#bMicT').textContent = 'Parar la prueba';
+  const nom = nombreActual(str), av = micAviso; let ant = '';
+  const paso = () => {
+    if (!prueba) return;
+    if (meter) pintaNivel($('#micLv i'));
+    const t = (av ? av + ' ' : '') + (meter && meter.oido ? `Llega sonido de: ${nom}. Habla y mira la barra.` : meter && performance.now() - meter.desde > 2500 ? `No llega sonido de: ${nom}. Prueba con otro de la lista.` : `Escuchando: ${nom}…`);
+    if (t !== ant) $('#micI').textContent = ant = t;
+    pruebaR = requestAnimationFrame(paso);
+  };
+  paso();
+}
+$('#bMicT').addEventListener('click', () => prueba ? finPrueba('Prueba terminada.') : probarMic());
+async function eligeMic(e) {
+  const x = e.target, o = x.selectedOptions[0];
+  if (rec && rec.state !== 'inactive') { x.value = micP.id; return flash('Detén la grabación antes de cambiar de micrófono.'); }
+  const d = (await mics()).find(y => y.deviceId === x.value);
+  micP.id = x.value; micP.name = d ? d.label : x.value && o ? micP.name : ''; saveMic();
+  for (const y of [$('#mic'), $('#micV')]) y.value = micP.id;
+  if (open) { x.blur(); await reabrir(); } else if (prueba) probarMic();
+}
+$('#mic').addEventListener('change', eligeMic); $('#micV').addEventListener('change', eligeMic);
+$('#micNR').checked = !!micP.nr;
+$('#micNR').addEventListener('change', e => { micP.nr = e.target.checked; saveMic(); if (prueba) probarMic(); });
+let cambioT = 0;
+if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', () => {
+  clearTimeout(cambioT);
+  cambioT = setTimeout(async () => {                      // se ha conectado o desconectado algo
+    await listaMics();
+    if (rec && rec.state !== 'inactive') { const t = stream && stream.getAudioTracks()[0]; if (t && t.readyState === 'ended') flash('Se ha desconectado el micrófono: la grabación sigue sin sonido.', 8000); return; }
+    if (open && stream) await reabrir(); else if (prueba) probarMic();
+  }, 700);
+});
+listaMics();
+async function reabrir() { try { stopCam(); await startCam(); } catch (e) { flash(camErr(e)); } }
 async function startCam() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { const er = new Error(''); er.name = 'NoAPI'; throw er; }
-  stream = await navigator.mediaDevices.getUserMedia({
-    video:{facingMode:facing, width:{ideal:1920}, height:{ideal:1080}, frameRate:{ideal:30}},
-    audio:{echoCancellation:true, noiseSuppression:true}
-  });
+  finPrueba();
+  const x = await pedir({facingMode:facing, width:{ideal:1920}, height:{ideal:1080}, frameRate:{ideal:30}});
+  if (!open || stream) { x.getTracks().forEach(t => t.stop()); return; }      // se ha salido mientras se pedía el permiso
+  stream = x;
+  await listaMics(); medir(stream);
+  $('#micH b').textContent = nombreActual(stream);
+  if (micAviso) flash(micAviso, 6000);
   camV.srcObject = stream;
   camV.classList.toggle('selfie', facing === 'user');
   await camV.play().catch(() => {});
 }
-function stopCam() { if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; camV.srcObject = null; }
+function stopCam() { pararMedir(); if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; camV.srcObject = null; }
 function pickMime() {
   const c = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1,opus','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
   if (!window.MediaRecorder || !MediaRecorder.isTypeSupported) return '';
@@ -541,6 +674,7 @@ function pickMime() {
 function startRec() {
   if (!stream) return flash('La cámara no está activa.');
   if (!window.MediaRecorder) return flash('Este navegador no permite grabar vídeo.');
+  if (meter && !meter.oido && performance.now() - meter.desde > 1500) flash(`Ojo: no llega sonido de «${nombreActual(stream)}».`, 6000);
   chunks = [];
   const m = pickMime();
   try { rec = new MediaRecorder(stream, m ? {mimeType:m, videoBitsPerSecond:8000000} : {}); }
