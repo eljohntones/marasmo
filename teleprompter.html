@@ -149,7 +149,9 @@ kbd{font:inherit;border:1px solid var(--line);border-radius:5px;padding:0 5px;ba
       <div class="row"><select id="mic"></select><button id="bMicT" type="button">Probar micrófono</button></div>
       <span class="lv" id="micLv" hidden><i></i></span>
       <p class="mute" id="micI" role="status">Conecta el micrófono y pulsa «Probar micrófono» para ver cuáles hay y si llega sonido.</p>
-      <label class="nr"><input type="checkbox" id="micNR"><span>Reducir ruido y subir la voz (mejor desactivado con un micrófono externo)</span></label>
+      <label class="nr"><input type="checkbox" id="micNR"><span>Reducir ruido (mejor desactivado con un micrófono externo)</span></label>
+      <label class="nr"><input type="checkbox" id="micAuto"><span>Volumen automático: lleva la voz a un nivel normal y evita que sature</span></label>
+      <div class="sl"><label for="micVol"><span>Volumen de grabación</span><output id="oMicVol"></output></label><input type="range" id="micVol" min="-12" max="12" step="1"></div>
     </div>
     <button id="bReset" class="ghost" type="button">Restablecer ajustes</button>
     <details class="help">
@@ -159,6 +161,7 @@ kbd{font:inherit;border:1px solid var(--line);border-radius:5px;padding:0 5px;ba
         <li><b>Grabar con cámara</b>: el texto se superpone a la cámara frontal y la app graba el vídeo con sonido. El texto no sale en la grabación.</li>
         <li><b>Ventana flotante</b>: el texto pasa a una ventanita que queda por encima de la app de cámara de Android (experimental).</li>
         <li><b>Micrófono</b>: elige cuál se usa en «Micrófono para grabar» o en la propia pantalla de grabación. Arriba verás su nombre y una barrita que se mueve al hablar.</li>
+        <li><b>Volumen</b>: con «Volumen automático», la voz se graba a un nivel normal aunque el micrófono suene bajo. Si aun así la quieres más alta o más baja, mueve «Volumen de grabación».</li>
         <li>Toca la pantalla para pausar o seguir; arrastra para mover el texto.</li>
         <li>Teclado o mando Bluetooth: <kbd>Espacio</kbd> pausa, <kbd>↑</kbd><kbd>↓</kbd> velocidad, <kbd>←</kbd><kbd>→</kbd> retroceder o avanzar, <kbd>+</kbd><kbd>−</kbd> tamaño, <kbd>R</kbd> grabar, <kbd>Esc</kbd> salir.</li>
         <li>Pon la línea de lectura arriba, cerca de la cámara frontal: tu mirada se desvía menos del objetivo.</li>
@@ -549,7 +552,7 @@ function camErr(e) {
 /* Micrófono. Nunca se pide cancelación de eco: con ella, Android abre el micrófono «de llamada», que suele
    ser el del propio móvil aunque haya uno externo conectado. Sin ella, usa el mismo camino que la app de cámara. */
 const MICKEY = 'teleprompter-mic';                       // de este dispositivo: no se sincroniza
-let micP = {id:'', name:'', nr:false}, meter = null, micAviso = '';
+let micP = {id:'', name:'', nr:false, auto:true, vol:0, gan:{}}, meter = null, micAviso = '';
 try { micP = {...micP, ...JSON.parse(localStorage.getItem(MICKEY) || '{}')}; } catch (e) {}
 const saveMic = () => { try { localStorage.setItem(MICKEY, JSON.stringify(micP)); } catch (e) {} };
 const NOMMIC = {'speakerphone':'Micrófono del móvil (altavoz)', 'headset earpiece':'Micrófono del móvil', 'wired headset':'Micrófono con cable', 'usb audio':'Micrófono USB', 'bluetooth headset':'Bluetooth'};
@@ -570,7 +573,7 @@ async function listaMics() {
 }
 // De lo que se quiere a lo que todos los móviles aceptan: algunos rechazan el micrófono «en bruto».
 function planesAudio() {
-  const nr = !!micP.nr, bruto = {echoCancellation:false, noiseSuppression:nr, autoGainControl:nr}, dev = micP.id ? {deviceId:{exact:micP.id}} : null;
+  const nr = !!micP.nr, bruto = {echoCancellation:false, noiseSuppression:nr, autoGainControl:false}, dev = micP.id ? {deviceId:{exact:micP.id}} : null;
   return [...(dev ? [{...dev, ...bruto}, dev] : []), bruto, {echoCancellation:false}, true];
 }
 async function pedir(video) {
@@ -585,20 +588,92 @@ async function pedir(video) {
   }
   throw err;
 }
-function medir(str) {
-  pararMedir();
-  const t = str.getAudioTracks()[0], AC = window.AudioContext || window.webkitAudioContext; if (!t || !AC) return;
-  try {
-    const ac = new AC(), an = ac.createAnalyser(); an.fftSize = 1024; ac.createMediaStreamSource(new MediaStream([t])).connect(an); ac.resume().catch(() => {});
-    meter = {ac, an, b:new Float32Array(1024), v:0, desde:performance.now(), oido:false, t};
-  } catch (e) { meter = null; }
+/* Volumen de grabación. La señal de un micrófono externo suele llegar muy baja, y MediaRecorder la graba tal cual.
+   Este nivelador mide la voz (no los silencios), la lleva a un nivel normal y limita los picos. Lo que se graba sale de aquí. */
+const NIVELADOR = `
+const LA = 256, TECHO = 0.84, META = -16;                  // muestras de anticipación, tope (−1,5 dB) y nivel de la voz
+class Nivelador extends AudioWorkletProcessor {
+  constructor(o) {
+    super(); const p = o.processorOptions;
+    this.auto = p.auto; this.vol = p.vol; this.gan = p.gan || 0; this.g = Math.pow(10, ((this.auto ? this.gan : 0) + this.vol) / 20);
+    this.suelo = -75; this.voz = null; this.n = 0; this.ac = 0; this.cn = 0; this.ec = [0, 0]; this.solo = -1; this.pico = 0; this.av = 0;
+    const w = 2 * Math.PI * 75 / sampleRate, c = Math.cos(w), al = Math.sin(w) / 1.414, a0 = 1 + al;      // quita retumbes por debajo de 75 Hz
+    this.f = [(1 + c) / 2 / a0, -(1 + c) / a0, (1 + c) / 2 / a0, -2 * c / a0, (1 - al) / a0]; this.z = [0, 0];
+    this.ret = new Float32Array(LA); this.gr = new Float32Array(LA).fill(1); this.sum = LA; this.i = 0; this.cur = 1; this.hold = 0; this.rel = 1 - Math.exp(-1 / (0.12 * sampleRate));
+    this.port.onmessage = e => Object.assign(this, e.data);
+  }
+  trama() {                                                 // cada 50 ms
+    const L = 10 * Math.log10(this.ac / this.cn + 1e-12), t = this.ec[0] + this.ec[1];
+    // Micrófono estéreo con un solo lado conectado: se usa ese lado, no la mitad de cada uno.
+    if (t > 1e-9 * this.cn) this.solo = this.ec[1] < this.ec[0] * 0.01 ? 0 : this.ec[0] < this.ec[1] * 0.01 ? 1 : -1;
+    this.suelo = L < this.suelo ? L : Math.min(this.suelo + 0.03, -30);
+    if (L > Math.max(this.suelo + 9, -68)) {
+      this.n++; let e = Math.pow(10, L / 10); if (this.n > 10) e = Math.min(e, this.voz * 5);      // un grito suelto no baja todo lo demás
+      const k = Math.max(1 / this.n, 1 / 60);
+      this.voz = this.voz === null ? e : this.voz + (e - this.voz) * k;
+      if (this.n >= 4) { const q = Math.max(-12, Math.min(36, META - 10 * Math.log10(this.voz))), d = q - this.gan, r = this.n < 30 ? 1.6 : 0.3; this.gan += Math.max(-1.6, Math.min(r, d)); }
+    }
+    this.ac = 0; this.cn = 0; this.ec[0] *= 0.8; this.ec[1] *= 0.8;
+    if (++this.av % 4 === 0) { this.port.postMessage({pico:this.pico, gan:this.gan, n:this.n}); this.pico = 0; }
+  }
+  process(ins, outs) {
+    const e = ins[0], o = outs[0], A = e[0], B = e[1] || e[0], f = this.f, z = this.z, N = o[0].length;
+    const meta = Math.pow(10, ((this.auto ? this.gan : 0) + this.vol) / 20), kg = 1 - Math.exp(-1 / (0.05 * sampleRate));
+    for (let i = 0; i < N; i++) {
+      const a = A ? A[i] : 0, b = B ? B[i] : 0; this.ec[0] += a * a; this.ec[1] += b * b;
+      const m = this.solo === 0 ? a : this.solo === 1 ? b : (a + b) / 2, x = f[0] * m + z[0]; z[0] = f[1] * m - f[3] * x + z[1]; z[1] = f[2] * m - f[4] * x;
+      const am = Math.abs(m); if (am > this.pico) this.pico = am;
+      this.ac += x * x; this.cn++; this.g += (meta - this.g) * kg;
+      const y = x * this.g, ay = Math.abs(y), nec = ay > TECHO ? TECHO / ay : 1;
+      if (nec < 1) { if (nec < this.cur) this.cur = nec; this.hold = LA; } else if (this.hold > 0) this.hold--; else this.cur += (1 - this.cur) * this.rel;
+      const k = this.i; this.sum += this.cur - this.gr[k]; this.gr[k] = this.cur;
+      const v = this.ret[k] * Math.max(0, Math.min(1, this.sum / LA)); this.ret[k] = y; this.i = (k + 1) % LA;
+      const s = Math.max(-0.98, Math.min(0.98, v)); o[0][i] = s; if (o[1]) o[1][i] = s;
+    }
+    if (this.cn >= sampleRate * 0.05) this.trama();
+    return true;
+  }
 }
-function pararMedir() { if (meter) { try { meter.ac.close(); } catch (e) {} meter = null; } }
+registerProcessor('nivelador', Nivelador);`;
+let medirN = 0;
+async function medir(str) {
+  pararMedir();
+  const t = str.getAudioTracks()[0], AC = window.AudioContext || window.webkitAudioContext, turno = ++medirN; if (!t || !AC) return;
+  let ac;
+  try {
+    ac = new AC(); ac.resume().catch(() => {});
+    const an = ac.createAnalyser(); an.fftSize = 1024;
+    const src = ac.createMediaStreamSource(new MediaStream([t])), clave = t.label || 'mic';
+    const m = {ac, an, b:new Float32Array(1024), v:0, desde:performance.now(), oido:false, t, clave, vivo:0, dest:null, niv:null};
+    src.connect(an); meter = m;                            // de entrada, medidor directo; si el nivelador carga, pasa por él
+    const url = URL.createObjectURL(new Blob([NIVELADOR], {type:'text/javascript'}));
+    try { await ac.audioWorklet.addModule(url); } finally { URL.revokeObjectURL(url); }
+    if (turno !== medirN || meter !== m) return;
+    const niv = new AudioWorkletNode(ac, 'nivelador', {numberOfInputs:1, numberOfOutputs:1, outputChannelCount:[2], processorOptions:{auto:micP.auto, vol:micP.vol, gan:(micP.gan || {})[clave] || 0}});
+    const dest = ac.createMediaStreamDestination();
+    niv.port.onmessage = e => { m.vivo = performance.now(); if (e.data.pico > 0.0003) m.oido = true; m.gan = e.data.gan; m.voz = e.data.n; };
+    src.disconnect(); src.connect(niv); niv.connect(an); niv.connect(dest);
+    m.niv = niv; m.dest = dest;
+    ac.onstatechange = () => { if (meter === m && ac.state !== 'running' && ac.state !== 'closed') ac.resume().catch(() => {}); };
+  } catch (e) { if (turno === medirN && !meter && ac) ac.close().catch(() => {}); }
+}
+function pararMedir() {
+  medirN++;
+  if (!meter) return;
+  // Se recuerda la ganancia de cada micrófono: la próxima vez, la primera frase ya sale a su volumen.
+  if (meter.niv && meter.voz > 30) { micP.gan = {...micP.gan, [meter.clave]:Math.round(meter.gan * 10) / 10}; saveMic(); }
+  try { meter.ac.close(); } catch (e) {} meter = null;
+}
+// Lo que se graba: la imagen y el sonido nivelado. Si el nivelador no está en marcha, el sonido directo: antes bajo que mudo.
+function paraGrabar() {
+  const ok = meter && meter.dest && meter.ac.state === 'running' && performance.now() - meter.vivo < 1000;
+  return ok ? new MediaStream([...stream.getVideoTracks(), ...meter.dest.stream.getAudioTracks()]) : stream;
+}
 function pintaNivel(el) {
   if (!meter) return;
   meter.an.getFloatTimeDomainData(meter.b);
   let m = 0; for (const v of meter.b) { const a = Math.abs(v); if (a > m) m = a; }
-  if (m > 0.0005) meter.oido = true;
+  if (!meter.niv && m > 0.0005) meter.oido = true;
   const n = m > 0.001 ? clamp((20 * Math.log10(m) + 60) / 60, 0, 1) : 0;      // de −60 a 0 dB
   meter.v = Math.max(n, meter.v * 0.92);
   el.style.transform = `scaleX(${meter.v.toFixed(3)})`; el.classList.toggle('hot', m > 0.98);
@@ -641,6 +716,11 @@ async function eligeMic(e) {
 $('#mic').addEventListener('change', eligeMic); $('#micV').addEventListener('change', eligeMic);
 $('#micNR').checked = !!micP.nr;
 $('#micNR').addEventListener('change', e => { micP.nr = e.target.checked; saveMic(); if (prueba) probarMic(); });
+const pintaVol = () => { $('#micAuto').checked = micP.auto; $('#micVol').value = micP.vol; $('#oMicVol').textContent = (micP.vol > 0 ? '+' : micP.vol < 0 ? '−' : '') + Math.abs(micP.vol) + ' dB'; };
+const cambiaVol = () => { saveMic(); pintaVol(); if (meter && meter.niv) meter.niv.port.postMessage({auto:micP.auto, vol:micP.vol}); };
+$('#micAuto').addEventListener('change', e => { micP.auto = e.target.checked; cambiaVol(); });
+$('#micVol').addEventListener('input', e => { micP.vol = +e.target.value; cambiaVol(); });
+pintaVol();
 let cambioT = 0;
 if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', () => {
   clearTimeout(cambioT);
@@ -676,9 +756,9 @@ function startRec() {
   if (!window.MediaRecorder) return flash('Este navegador no permite grabar vídeo.');
   if (meter && !meter.oido && performance.now() - meter.desde > 1500) flash(`Ojo: no llega sonido de «${nombreActual(stream)}».`, 6000);
   chunks = [];
-  const m = pickMime();
-  try { rec = new MediaRecorder(stream, m ? {mimeType:m, videoBitsPerSecond:8000000} : {}); }
-  catch (e) { try { rec = new MediaRecorder(stream); } catch (e2) { return flash('No se ha podido iniciar la grabación.'); } }
+  const m = pickMime(), entrada = paraGrabar();
+  try { rec = new MediaRecorder(entrada, m ? {mimeType:m, videoBitsPerSecond:8000000, audioBitsPerSecond:192000} : {}); }
+  catch (e) { try { rec = new MediaRecorder(entrada); } catch (e2) { return flash('No se ha podido iniciar la grabación.'); } }
   rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
   rec.onstop = showResult;
   rec.start(1000);
