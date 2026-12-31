@@ -66,7 +66,12 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .fecha b { display: block; font-size: 22px; font-weight: 600; }
 .fecha span { font-size: 12px; color: var(--muted); }
 .entradas { display: flex; flex-direction: column; gap: 4px; }
-.entrada { display: block; width: 100%; text-align: left; background: none; border: 0; border-radius: 8px; padding: 4px 8px; }
+.fila-ent { display: flex; align-items: flex-start; gap: 2px; }
+.ico { flex: none; min-width: 36px; height: 36px; border: 0; border-radius: 8px; background: none; color: var(--muted); padding: 0 6px; }
+.ico:hover { background: var(--surface); color: var(--ink); }
+.ico.seguro { background: var(--danger); color: var(--surface); font-size: 13px; font-weight: 600; }
+.chip.editar-cats { border-style: dashed; color: var(--accent); border-color: var(--accent); }
+.entrada { display: block; flex: 1; min-width: 0; text-align: left; background: none; border: 0; border-radius: 8px; padding: 4px 8px; }
 .entrada:hover { background: var(--surface); }
 .tipo { display: flex; align-items: center; gap: 6px; font: 600 11px var(--font-mono); text-transform: uppercase; color: var(--muted); }
 .tipo i { width: 9px; height: 9px; border-radius: 3px; flex: none; }
@@ -322,7 +327,7 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
   }
   function pintarPrevia() {
     var v = $("linea").value, r = leer(v), c = cat(r.cat);
-    Array.prototype.forEach.call($("chips").children, function (b) { b.setAttribute("aria-pressed", String(b.dataset.id === r.cat)); });
+    Array.prototype.forEach.call($("chips").children, function (b) { if (b.dataset.id) b.setAttribute("aria-pressed", String(b.dataset.id === r.cat)); });
     var p = [c.nombre];
     if (r.dias) p.push(r.dias === 1 ? "ayer" : "anteayer");
     if (r.v !== null) p.push("nota " + String(r.v).replace(".", ","));
@@ -348,6 +353,9 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
       });
       box.appendChild(b);
     });
+    var ed = el("button", "chip editar-cats", "✎ Categorías"); ed.type = "button";
+    ed.addEventListener("click", function () { abrir("editar"); });
+    box.appendChild(ed);
     $("linea").placeholder = cfg.cats[1] ? cfg.cats[1].nombre.toLowerCase() + " La ley del deseo 8" : "Escribe aquí";
     pintarPrevia();
   }
@@ -373,7 +381,18 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
     b.appendChild(tipo); b.appendChild(el("span", "titulo", it.t));
     if (it.n) b.appendChild(el("span", "nota", it.n));
     b.addEventListener("click", function () { editar(fecha, it); });
-    return b;
+    // Editar y borrar a la vista; borrar pide un segundo toque.
+    var fila = el("div", "fila-ent"), ed = el("button", "ico", "✎"), x = el("button", "ico", "✕"), reloj;
+    ed.type = x.type = "button";
+    ed.setAttribute("aria-label", "Editar " + it.t); x.setAttribute("aria-label", "Borrar " + it.t);
+    ed.addEventListener("click", function () { editar(fecha, it); });
+    x.addEventListener("click", function () {
+      if (x.classList.contains("seguro")) { cambiarDia(fecha, function (items) { return items.filter(function (y) { return y.id !== it.id; }); }); return; }
+      x.classList.add("seguro"); x.textContent = "¿Borrar?"; clearTimeout(reloj);
+      reloj = setTimeout(function () { x.classList.remove("seguro"); x.textContent = "✕"; }, 3500);
+    });
+    fila.appendChild(b); fila.appendChild(ed); fila.appendChild(x);
+    return fila;
   }
   function pintarCuaderno() {
     var f = $("filtros"); f.textContent = "";
