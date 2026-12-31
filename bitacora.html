@@ -1,0 +1,632 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bitácora</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Bitácora: un cuaderno de a bordo. Tinta azul marino sobre papel frío; las fechas, en monoespaciada. */
+:root {
+  --bg: #f4f6f8; --surface: #ffffff; --ink: #14213d; --muted: #52607a; --line: #d3dae3;
+  --accent: #1f4e8c; --accent-ink: #ffffff; --vacio: #dfe4ea; --danger: #b3261e;
+  --font-body: "IBM Plex Sans", -apple-system, "Segoe UI", Arial, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #10141d; --surface: #1a2030; --ink: #e8ecf5; --muted: #a3adc2; --line: #2d364a;
+    --accent: #8ab4ff; --accent-ink: #0c1a33; --vacio: #262e40; --danger: #ff8a80;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #10141d; --surface: #1a2030; --ink: #e8ecf5; --muted: #a3adc2; --line: #2d364a;
+  --accent: #8ab4ff; --accent-ink: #0c1a33; --vacio: #262e40; --danger: #ff8a80;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 var(--font-body); padding: 22px 16px 56px; }
+.wrap { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 20px; }
+h1 { font: 700 clamp(1.8rem, 6vw, 2.6rem)/1.05 var(--font-body); letter-spacing: -.02em; margin: 0; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+input, select, textarea { font-size: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; min-width: 0; }
+input[type="color"] { width: 40px; height: 40px; padding: 3px; flex: none; }
+input[type="checkbox"] { width: 18px; height: 18px; padding: 0; accent-color: var(--accent); }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; border-bottom: 2px solid var(--line); }
+.tabs button { flex: none; white-space: nowrap; font-weight: 500; color: var(--muted); background: none; border: 0; border-bottom: 3px solid transparent; padding: 10px 14px; margin-bottom: -2px; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); font-weight: 700; }
+.tabs button.arrastrando { outline: 2px dashed var(--accent); outline-offset: -2px; }
+.pestana-edit { flex: none; align-self: center; min-width: 8ch; margin: 2px 4px; padding: 6px 10px; font-weight: 700; border: 2px solid var(--accent); }
+
+.panel { display: flex; flex-direction: column; gap: 14px; }
+
+/* línea rápida */
+.rapida { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-size: 14px; font-weight: 500; background: none; border: 1px solid var(--line); border-radius: 999px; padding: 7px 13px; min-height: 36px; }
+.chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+.linea-fila { display: flex; gap: 8px; }
+.linea-fila input { flex: 1; font-family: var(--font-mono); background: var(--bg); min-height: 48px; }
+.primario { flex: none; font-weight: 600; background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 10px; min-width: 48px; min-height: 44px; padding: 0 16px; }
+.previa { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font: 500 12.5px var(--font-mono); color: var(--muted); }
+.previa input { font: 500 13px var(--font-mono); padding: 5px 8px; }
+.enlace { font-size: 13px; font-weight: 600; background: none; border: 0; padding: 4px 0; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+
+.mes { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.mes h2 { margin: 0; font-size: 1.25rem; text-align: center; flex: 1; }
+.flecha { width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.filtros { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.filtros input { flex: 1 1 160px; padding: 7px 10px; }
+
+.dia { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.fecha { font-family: var(--font-mono); }
+.fecha b { display: block; font-size: 22px; font-weight: 600; }
+.fecha span { font-size: 12px; color: var(--muted); }
+.entradas { display: flex; flex-direction: column; gap: 4px; }
+.entrada { display: block; width: 100%; text-align: left; background: none; border: 0; border-radius: 8px; padding: 4px 8px; }
+.entrada:hover { background: var(--surface); }
+.tipo { display: flex; align-items: center; gap: 6px; font: 600 11px var(--font-mono); text-transform: uppercase; color: var(--muted); }
+.tipo i { width: 9px; height: 9px; border-radius: 3px; flex: none; }
+.titulo { display: block; font-weight: 500; overflow-wrap: anywhere; }
+.nota { display: block; font-size: 13px; color: var(--muted); white-space: pre-line; overflow-wrap: anywhere; }
+.vacio { color: var(--muted); margin: 6px 0; }
+
+/* año */
+.mosaico { display: grid; grid-template-columns: 22px repeat(12, minmax(0, 1fr)); gap: 3px; font: 500 10px var(--font-mono); color: var(--muted); text-align: center; }
+.mosaico .num { text-align: right; line-height: 18px; }
+.celda { height: 18px; padding: 0; border: 0; border-radius: 3px; background: var(--vacio); }
+.celda.sel { outline: 2px solid var(--ink); outline-offset: 0; }
+.leyenda { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--muted); }
+.leyenda span { display: inline-flex; align-items: center; gap: 6px; }
+.leyenda i { width: 12px; height: 12px; border-radius: 3px; }
+.ficha { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+.ficha h3 { margin: 0 0 6px; font-size: 1rem; }
+.totales { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+.total { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+.total b { display: block; font: 600 1.4rem var(--font-mono); }
+.total span { font-size: 13px; color: var(--muted); }
+
+/* ajustes de la bitácora */
+.bloque-aj { display: flex; flex-direction: column; gap: 8px; }
+.bloque-aj h2 { margin: 6px 0 0; font-size: 1.15rem; }
+.bloque-aj > p { margin: 0; color: var(--muted); font-size: 14px; }
+.fila-aj { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px; }
+.fila-aj > input[type="text"] { flex: 1 1 130px; }
+.cab-aj { display: flex; align-items: center; gap: 8px; flex: 1 0 100%; min-width: 0; }
+.cab-aj > input[type="text"] { flex: 1; }
+.fila-aj label { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
+.asa { width: 30px; height: 36px; border: 0; background: none; color: var(--muted); display: inline-grid; place-items: center; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.quitar { min-width: 36px; height: 36px; border: 0; border-radius: 8px; background: none; color: var(--muted); padding: 0 8px; margin-left: auto; }
+.quitar.seguro, .borrar.seguro { background: var(--danger); color: var(--surface); }
+.arrastrando { outline: 2px dashed var(--accent); }
+.ordenando, .ordenando * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
+.add { align-self: flex-start; font-weight: 600; color: var(--accent); background: none; border: 1px dashed var(--accent); border-radius: 8px; padding: 9px 14px; }
+
+dialog { width: min(520px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); padding: 16px; }
+dialog::backdrop { background: rgba(0,0,0,.45); }
+.form { display: flex; flex-direction: column; gap: 10px; }
+.form label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.form input, .form select, .form textarea { color: var(--ink); background: var(--bg); font-weight: 400; width: 100%; }
+.dos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.botones { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.borrar { margin-right: auto; background: none; border: 1px solid var(--line); border-radius: 10px; padding: 0 14px; min-height: 44px; }
+.secundario { background: none; border: 1px solid var(--line); border-radius: 10px; padding: 0 14px; min-height: 44px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>Bitácora</h1></header>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Vistas de la bitácora"></nav>
+
+  <section class="panel" id="p-cuaderno">
+    <form class="rapida" id="rapida" autocomplete="off">
+      <div class="chips" id="chips" role="group" aria-label="Categoría"></div>
+      <div class="linea-fila">
+        <input type="text" id="linea" aria-label="Nueva anotación" maxlength="400">
+        <button class="primario" type="submit" aria-label="Apuntar">+</button>
+      </div>
+      <div class="previa">
+        <input type="date" id="fecha" aria-label="Fecha de la anotación">
+        <span id="previa" role="status"></span>
+        <button type="button" class="enlace" id="titulo-num" hidden></button>
+      </div>
+    </form>
+    <div class="mes" id="mes">
+      <button type="button" class="flecha" id="mes-ant" aria-label="Mes anterior">‹</button>
+      <h2 id="mes-nombre"></h2>
+      <button type="button" class="flecha" id="mes-sig" aria-label="Mes siguiente">›</button>
+    </div>
+    <div class="filtros"><div class="chips" id="filtros" role="group" aria-label="Filtrar"></div><input type="search" id="buscar" placeholder="Buscar en todo" aria-label="Buscar en toda la bitácora"></div>
+    <div id="dias"></div>
+  </section>
+
+  <section class="panel" id="p-anio" hidden>
+    <div class="mes">
+      <button type="button" class="flecha" id="anio-ant" aria-label="Año anterior">‹</button>
+      <h2 id="anio-nombre"></h2>
+      <button type="button" class="flecha" id="anio-sig" aria-label="Año siguiente">›</button>
+    </div>
+    <div class="leyenda" id="leyenda"></div>
+    <div class="mosaico" id="mosaico"></div>
+    <div class="ficha" id="ficha" hidden></div>
+    <div class="totales" id="totales"></div>
+  </section>
+
+  <section class="panel" id="p-editar" hidden>
+    <div class="bloque-aj">
+      <h2>Categorías</h2>
+      <p>El nombre y los alias sirven para escribir en la línea rápida. Separa los alias con comas.</p>
+      <div id="aj-cats" class="bloque-aj"></div>
+      <button type="button" class="add" id="add-cat">+ Categoría</button>
+    </div>
+    <div class="bloque-aj">
+      <h2>Grupos</h2>
+      <p>Son los filtros del cuaderno y los colores del mosaico.</p>
+      <div id="aj-grupos" class="bloque-aj"></div>
+      <button type="button" class="add" id="add-grupo">+ Grupo</button>
+    </div>
+    <div class="bloque-aj">
+      <h2>Estados</h2>
+      <p>Para lo que dura varios días. En la línea rápida van entre paréntesis al final: (empiezo).</p>
+      <div id="aj-estados" class="bloque-aj"></div>
+      <button type="button" class="add" id="add-estado">+ Estado</button>
+    </div>
+  </section>
+</div>
+
+<dialog id="dlg" aria-label="Editar anotación">
+  <form class="form" id="form">
+    <label>Título<input type="text" id="e-t" required maxlength="300"></label>
+    <div class="dos">
+      <label>Categoría<select id="e-cat"></select></label>
+      <label>Fecha<input type="date" id="e-fecha" required></label>
+      <label>Valoración (0 a 10)<input type="number" id="e-v" min="0" max="10" step="0.5" inputmode="decimal"></label>
+      <label>Estado<select id="e-st"></select></label>
+    </div>
+    <label>Nota<textarea id="e-n" rows="3" maxlength="2000"></textarea></label>
+    <div class="botones">
+      <button type="button" class="borrar" id="e-borrar">Borrar</button>
+      <button type="button" class="secundario" id="e-cancelar">Cancelar</button>
+      <button type="submit" class="primario">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="js/shim.js"></script>
+<script src="js/arrastrar.js"></script>
+<script src="js/tablas.js"></script>
+<script>
+(function () {
+  var COL = "bitacora/dias", CFG = "bitacora/config", LS_TAB = "bitacora:vista";
+  var MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+  var SEMANA = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
+  var VISTAS = [["cuaderno", "Cuaderno"], ["anio", "Año"], ["editar", "Categorías"]];
+  var $ = function (id) { return document.getElementById(id); };
+  var el = function (tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+  var uid = function () { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); };
+  var str = function (v, max) { return typeof v === "string" ? v.slice(0, max || 300) : ""; };
+  var color = function (v) { return /^#[0-9a-f]{6}$/i.test(v) ? v : "#52607a"; };
+  var norm = function (s) { return String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); };
+  var iso = function (d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+  var deIso = function (s) { var p = s.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); };
+  var esFecha = function (s) { return /^\d{4}-\d{2}-\d{2}$/.test(s); };
+  var lsGet = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  var lsSet = function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
+
+  function porDefecto() {
+    var c = function (id, nombre, alias, col, grupo, puntua) { return { id: id, nombre: nombre, alias: alias, color: col, grupo: grupo, puntua: puntua }; };
+    return {
+      grupos: [
+        { id: "cultura", nombre: "Cultura", color: "#4f7fe0" }, { id: "trabajo", nombre: "Trabajo", color: "#e0a020" },
+        { id: "salud", nombre: "Salud", color: "#e0608a" }, { id: "vida", nombre: "Vida", color: "#2f9e6a" }
+      ],
+      cats: [
+        c("libro", "Libro", "", "#b06a10", "cultura", true), c("peli", "Peli", "película", "#2f6fc4", "cultura", true),
+        c("musica", "Música", "disco", "#8a45ad", "cultura", true), c("juego", "Juego", "videojuego", "#23834a", "cultura", true),
+        c("comic", "Cómic", "tebeo", "#c4392f", "cultura", true), c("hito", "Hito", "", "#a07800", "trabajo", false),
+        c("medico", "Médico", "", "#0f8290", "salud", false), c("nota", "Nota", "", "#66748c", "vida", false)
+      ],
+      estados: [
+        { id: "empezado", nombre: "Empezado", alias: "empiezo" }, { id: "terminado", nombre: "Terminado", alias: "termino" },
+        { id: "abandonado", nombre: "Abandonado", alias: "abandono, dejo" }
+      ],
+      tabs: { orden: [], nombres: {} }
+    };
+  }
+  function limpiarCfg(d) {
+    var base = porDefecto(); d = d || {};
+    var lista = function (v, def, fn) { return Array.isArray(v) ? v.filter(Boolean).map(fn) : def; };
+    var grupos = lista(d.grupos, base.grupos, function (g) { return { id: str(g.id) || uid(), nombre: str(g.nombre, 40), color: color(g.color) }; });
+    var cats = lista(d.cats, base.cats, function (c) { return { id: str(c.id) || uid(), nombre: str(c.nombre, 40), alias: str(c.alias, 120), color: color(c.color), grupo: str(c.grupo), puntua: !!c.puntua }; });
+    var estados = lista(d.estados, base.estados, function (e) { return { id: str(e.id) || uid(), nombre: str(e.nombre, 40), alias: str(e.alias, 120) }; });
+    var t = d.tabs || {};
+    return { grupos: grupos.length ? grupos : base.grupos, cats: cats.length ? cats : base.cats, estados: estados,
+      tabs: { orden: Array.isArray(t.orden) ? t.orden : [], nombres: t.nombres && typeof t.nombres === "object" ? t.nombres : {} } };
+  }
+  function limpiarItems(v) {
+    return (Array.isArray(v) ? v : []).filter(Boolean).map(function (x) {
+      var n = typeof x.v === "number" && x.v >= 0 && x.v <= 10 ? x.v : null;
+      return { id: str(x.id) || uid(), cat: str(x.cat), t: str(x.t), n: str(x.n, 2000), v: n, st: str(x.st), h: +x.h || 0 };
+    });
+  }
+
+  var cfg = porDefecto(), dias = {}, db = null;
+  var hoy = new Date();
+  var vista = lsGet(LS_TAB) || "cuaderno", mes = new Date(hoy.getFullYear(), hoy.getMonth(), 1), anio = hoy.getFullYear();
+  var filtro = "", chip = "nota", numEnTitulo = false, diaSel = "", editando = null;
+
+  var cat = function (id) { return cfg.cats.filter(function (c) { return c.id === id; })[0] || { id: "", nombre: "Sin categoría", color: "#66748c", grupo: "", puntua: false, alias: "" }; };
+  var grupo = function (id) { return cfg.grupos.filter(function (g) { return g.id === id; })[0]; };
+  var estado = function (id) { return cfg.estados.filter(function (e) { return e.id === id; })[0]; };
+  var claves = function (o) { return [o.nombre].concat(String(o.alias || "").split(",")).map(function (s) { return norm(s.trim()); }).filter(Boolean); };
+
+  /* ---------- guardado: un documento por día ---------- */
+  function cambiarDia(fecha, fn) {
+    var aplicar = function (items) {
+      var nuevo = fn(items.slice());
+      if (nuevo.length) dias[fecha] = nuevo; else delete dias[fecha];
+      return nuevo;
+    };
+    if (!db) { aplicar(dias[fecha] || []); render(); return Promise.resolve(); }
+    var ref = db.doc(COL + "/" + fecha);
+    return ref.get().then(function (snap) {
+      var nuevo = aplicar(snap.exists ? limpiarItems(snap.data().items) : []);
+      render();
+      return nuevo.length ? ref.set({ items: nuevo }) : ref.delete();
+    }).catch(function () { alert("No se ha podido guardar. Puede que el almacenamiento esté lleno: descarga una copia en ⚙."); });
+  }
+  function guardarCfg() { if (db) db.doc(CFG).set(JSON.parse(JSON.stringify(cfg))).catch(function () { alert("No se ha podido guardar."); }); }
+
+  /* ---------- línea rápida ---------- */
+  function leer(texto) {
+    var t = texto.trim(), dias0 = 0, m, r = { cat: chip, t: "", n: "", v: null, st: "", dias: 0, numero: false };
+    m = /^(anteayer|ayer)\s+/i.exec(t); if (m) { dias0 = /^ante/i.test(m[1]) ? 2 : 1; t = t.slice(m[0].length); }
+    r.dias = dias0;
+    var mejor = 0;
+    cfg.cats.forEach(function (c) {
+      claves(c).forEach(function (k) {
+        var n = k.split(/\s+/).length, ws = t.split(/\s+/);
+        var ini = norm(ws.slice(0, n).join(" ")).replace(/:$/, "");
+        if (ini === k && k.length > mejor) { mejor = k.length; r.cat = c.id; r.corte = n; }
+      });
+    });
+    if (r.corte) t = t.split(/\s+/).slice(r.corte).join(" ");
+    m = /\s\/\/\s*(.*)$/.exec(t); if (m) { r.n = m[1].trim(); t = t.slice(0, m.index); }
+    m = /\s*\(([^()]+)\)\s*$/.exec(t);
+    if (m) {
+      var k = norm(m[1].trim());
+      cfg.estados.forEach(function (e) { if (claves(e).indexOf(k) >= 0) r.st = e.id; });
+      if (r.st) t = t.slice(0, m.index);
+    }
+    t = t.trim();
+    // Valoración: «8/10» o «*8» siempre; un número suelto al final, solo si la categoría puntúa.
+    m = /\s(?:\*(\d{1,2}(?:[.,]5)?)|(\d{1,2}(?:[.,]5)?)\/10)$/.exec(t);
+    if (m && +(m[1] || m[2]).replace(",", ".") <= 10) { r.v = +(m[1] || m[2]).replace(",", "."); t = t.slice(0, m.index); }
+    else if (cat(r.cat).puntua) {
+      m = /\s(\d{1,2}(?:[.,]5)?)$/.exec(t);
+      if (m && +m[1].replace(",", ".") <= 10 && !/(^|\s)(tomo|t\.|vol\.?|volumen|parte|cap\.?|capítulo|temporada|número|nº)$/i.test(t.slice(0, m.index))) {
+        r.numero = true;
+        if (!numEnTitulo) { r.v = +m[1].replace(",", "."); t = t.slice(0, m.index); }
+      }
+    }
+    r.t = t.trim();
+    return r;
+  }
+  function fechaDe(r) {
+    if (!r.dias) return esFecha($("fecha").value) ? $("fecha").value : iso(new Date());
+    var d = new Date(); d.setDate(d.getDate() - r.dias); return iso(d);
+  }
+  function pintarPrevia() {
+    var v = $("linea").value, r = leer(v), c = cat(r.cat);
+    Array.prototype.forEach.call($("chips").children, function (b) { b.setAttribute("aria-pressed", String(b.dataset.id === r.cat)); });
+    var p = [c.nombre];
+    if (r.dias) p.push(r.dias === 1 ? "ayer" : "anteayer");
+    if (r.v !== null) p.push("nota " + String(r.v).replace(".", ","));
+    if (r.st) p.push(estado(r.st).nombre);
+    $("previa").textContent = v.trim() ? "→ " + p.join(" · ") : "";
+    var b = $("titulo-num"); b.hidden = !r.numero;
+    b.textContent = numEnTitulo ? "Usar el número como nota" : "El número es parte del título";
+  }
+  function pintarChips() {
+    var box = $("chips"); box.textContent = "";
+    if (!cfg.cats.some(function (c) { return c.id === chip; })) chip = cfg.cats[cfg.cats.length - 1].id;
+    cfg.cats.forEach(function (c) {
+      var b = el("button", "chip", c.nombre); b.type = "button"; b.dataset.id = c.id;
+      b.addEventListener("click", function () {
+        var r = leer($("linea").value);
+        chip = c.id;
+        // Si la línea empezaba por otra categoría, se quita esa palabra.
+        if (r.corte) {
+          var v = $("linea").value.trim(), m = /^(anteayer|ayer)\s+/i.exec(v), pre = m ? m[0] : "";
+          $("linea").value = pre + v.slice(pre.length).split(/\s+/).slice(r.corte).join(" ");
+        }
+        pintarPrevia(); $("linea").focus();
+      });
+      box.appendChild(b);
+    });
+    $("linea").placeholder = cfg.cats[1] ? cfg.cats[1].nombre.toLowerCase() + " La ley del deseo 8" : "Escribe aquí";
+    pintarPrevia();
+  }
+  $("linea").addEventListener("input", function () { if (!this.value) numEnTitulo = false; pintarPrevia(); });
+  $("titulo-num").addEventListener("click", function () { numEnTitulo = !numEnTitulo; pintarPrevia(); });
+  $("rapida").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var r = leer($("linea").value);
+    if (!r.t) { $("previa").textContent = "Falta el título."; $("linea").focus(); return; }
+    var fecha = fechaDe(r), d = deIso(fecha);
+    mes = new Date(d.getFullYear(), d.getMonth(), 1); anio = d.getFullYear(); filtro = ""; $("buscar").value = "";
+    $("linea").value = ""; numEnTitulo = false; pintarPrevia();
+    cambiarDia(fecha, function (items) { items.push({ id: uid(), cat: r.cat, t: r.t, n: r.n, v: r.v, st: r.st, h: Date.now() }); return items; });
+  });
+
+  /* ---------- cuaderno ---------- */
+  function botonEntrada(fecha, it) {
+    var c = cat(it.cat), e = estado(it.st);
+    var b = el("button", "entrada"); b.type = "button";
+    var tipo = el("span", "tipo"), punto = el("i"); punto.style.background = c.color;
+    tipo.appendChild(punto);
+    tipo.appendChild(document.createTextNode([c.nombre, e && e.nombre, it.v !== null ? String(it.v).replace(".", ",") + "/10" : ""].filter(Boolean).join(" · ")));
+    b.appendChild(tipo); b.appendChild(el("span", "titulo", it.t));
+    if (it.n) b.appendChild(el("span", "nota", it.n));
+    b.addEventListener("click", function () { editar(fecha, it); });
+    return b;
+  }
+  function pintarCuaderno() {
+    var f = $("filtros"); f.textContent = "";
+    [{ id: "", nombre: "Todo" }].concat(cfg.grupos).forEach(function (g) {
+      var b = el("button", "chip", g.nombre); b.type = "button"; b.setAttribute("aria-pressed", String(filtro === g.id));
+      b.addEventListener("click", function () { filtro = g.id; pintarCuaderno(); });
+      f.appendChild(b);
+    });
+    var q = norm($("buscar").value.trim());
+    var pref = iso(mes).slice(0, 7);
+    $("mes-nombre").textContent = MESES[mes.getMonth()] + " " + mes.getFullYear();
+    $("mes").hidden = !!q;
+    var box = $("dias"); box.textContent = "";
+    Object.keys(dias).sort().reverse().forEach(function (fecha) {
+      if (!q && fecha.slice(0, 7) !== pref) return;
+      var items = dias[fecha].filter(function (it) {
+        if (filtro && cat(it.cat).grupo !== filtro) return false;
+        return !q || norm(it.t + " " + it.n + " " + cat(it.cat).nombre).indexOf(q) >= 0;
+      });
+      if (!items.length) return;
+      var d = deIso(fecha), row = el("div", "dia"), fe = el("div", "fecha"), lista = el("div", "entradas");
+      fe.appendChild(el("b", "", String(d.getDate()).padStart(2, "0")));
+      fe.appendChild(el("span", "", q ? MESES[d.getMonth()].slice(0, 3).toLowerCase() + " " + d.getFullYear() : SEMANA[d.getDay()]));
+      items.slice().sort(function (a, b) { return a.h - b.h; }).forEach(function (it) { lista.appendChild(botonEntrada(fecha, it)); });
+      row.appendChild(fe); row.appendChild(lista); box.appendChild(row);
+    });
+    if (!box.firstChild) box.appendChild(el("p", "vacio", q ? "No hay nada con esa búsqueda." : filtro ? "Nada de este grupo en " + MESES[mes.getMonth()].toLowerCase() + "." : "Nada apuntado en " + MESES[mes.getMonth()].toLowerCase() + ". Escribe arriba la primera línea, por ejemplo «ayer libro Solaris (empiezo)»."));
+  }
+  $("buscar").addEventListener("input", pintarCuaderno);
+  $("mes-ant").addEventListener("click", function () { mes = new Date(mes.getFullYear(), mes.getMonth() - 1, 1); pintarCuaderno(); });
+  $("mes-sig").addEventListener("click", function () { mes = new Date(mes.getFullYear(), mes.getMonth() + 1, 1); pintarCuaderno(); });
+
+  /* ---------- año ---------- */
+  function pintarAnio() {
+    $("anio-nombre").textContent = anio;
+    var ley = $("leyenda"); ley.textContent = "";
+    cfg.grupos.concat([{ nombre: "Varios grupos", color: "var(--ink)" }]).forEach(function (g) {
+      var s = el("span"), i = el("i"); i.style.background = g.color; s.appendChild(i); s.appendChild(document.createTextNode(g.nombre)); ley.appendChild(s);
+    });
+    var box = $("mosaico"); box.textContent = "";
+    box.appendChild(el("span"));
+    MESES.forEach(function (m) { box.appendChild(el("span", "", m.charAt(0))); });
+    for (var d = 1; d <= 31; d++) {
+      box.appendChild(el("span", "num", d === 1 || d % 5 === 0 ? String(d) : ""));
+      for (var m = 0; m < 12; m++) {
+        var dt = new Date(anio, m, d);
+        if (dt.getMonth() !== m) { box.appendChild(el("span")); continue; }
+        var fecha = iso(dt), items = dias[fecha] || [];
+        var c = el("button", "celda" + (fecha === diaSel ? " sel" : "")); c.type = "button"; c.dataset.f = fecha;
+        c.setAttribute("aria-label", d + " de " + MESES[m].toLowerCase() + ": " + (items.length ? items.length + " anotaciones" : "sin anotaciones"));
+        var gs = items.map(function (it) { return cat(it.cat).grupo; }).filter(function (g, i, a) { return a.indexOf(g) === i; });
+        if (items.length) c.style.background = gs.length === 1 && grupo(gs[0]) ? grupo(gs[0]).color : "var(--ink)";
+        box.appendChild(c);
+      }
+    }
+    var ficha = $("ficha"); ficha.textContent = "";
+    ficha.hidden = diaSel.slice(0, 4) !== String(anio);
+    if (!ficha.hidden) {
+      var x = deIso(diaSel);
+      ficha.appendChild(el("h3", "", x.getDate() + " de " + MESES[x.getMonth()].toLowerCase()));
+      (dias[diaSel] || []).forEach(function (it) { ficha.appendChild(botonEntrada(diaSel, it)); });
+      var ap = el("button", "enlace", "Apuntar en este día"); ap.type = "button";
+      ap.addEventListener("click", function () { $("fecha").value = diaSel; mes = new Date(x.getFullYear(), x.getMonth(), 1); abrir("cuaderno"); $("linea").focus(); });
+      ficha.appendChild(ap);
+    }
+    var cuenta = {};
+    Object.keys(dias).forEach(function (f) { if (f.slice(0, 4) === String(anio)) dias[f].forEach(function (it) { var k = cat(it.cat).id; cuenta[k] = (cuenta[k] || 0) + 1; }); });
+    var tot = $("totales"); tot.textContent = "";
+    cfg.cats.concat(cuenta[""] ? [cat("")] : []).forEach(function (c) {
+      var t = el("div", "total"); t.appendChild(el("b", "", String(cuenta[c.id] || 0))); t.appendChild(el("span", "", c.nombre)); tot.appendChild(t);
+    });
+  }
+  $("mosaico").addEventListener("click", function (e) { var c = e.target.closest(".celda"); if (c) { diaSel = c.dataset.f; pintarAnio(); } });
+  $("anio-ant").addEventListener("click", function () { anio--; pintarAnio(); });
+  $("anio-sig").addEventListener("click", function () { anio++; pintarAnio(); });
+
+  /* ---------- editar una anotación ---------- */
+  function opciones(sel, lista, valor) {
+    sel.textContent = "";
+    lista.forEach(function (o) { var op = el("option", "", o.nombre); op.value = o.id; sel.appendChild(op); });
+    sel.value = valor;
+  }
+  function borrarListo(si) { var b = $("e-borrar"); b.classList.toggle("seguro", si); b.textContent = si ? "¿Seguro? Pulsa otra vez" : "Borrar"; }
+  function editar(fecha, it) {
+    editando = { fecha: fecha, it: it };
+    var cats = cfg.cats.slice(); if (!cat(it.cat).id) cats.push({ id: it.cat, nombre: "Sin categoría" });
+    opciones($("e-cat"), cats, it.cat);
+    opciones($("e-st"), [{ id: "", nombre: "Ninguno" }].concat(cfg.estados), estado(it.st) ? it.st : "");
+    $("e-t").value = it.t; $("e-fecha").value = fecha; $("e-v").value = it.v === null ? "" : it.v; $("e-n").value = it.n;
+    borrarListo(false); $("dlg").showModal();
+  }
+  $("form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var o = editando, t = $("e-t").value.trim(), fecha = $("e-fecha").value;
+    if (!o || !t || !esFecha(fecha)) return;
+    var v = $("e-v").value === "" ? null : Math.min(10, Math.max(0, +$("e-v").value));
+    var nuevo = { id: o.it.id, cat: $("e-cat").value, t: t, n: $("e-n").value.trim(), v: v, st: $("e-st").value, h: o.it.h };
+    $("dlg").close();
+    // Si cambia la fecha, el cuaderno salta al mes nuevo para que se vea dónde ha quedado.
+    if (fecha !== o.fecha) { var d = deIso(fecha); mes = new Date(d.getFullYear(), d.getMonth(), 1); anio = d.getFullYear(); }
+    var poner = function (items) {
+      var i = items.findIndex(function (x) { return x.id === nuevo.id; });
+      if (i < 0) items.push(nuevo); else items[i] = nuevo;
+      return items;
+    };
+    if (fecha === o.fecha) cambiarDia(fecha, poner);
+    else cambiarDia(fecha, poner).then(function () { return cambiarDia(o.fecha, function (items) { return items.filter(function (x) { return x.id !== nuevo.id; }); }); });
+  });
+  $("e-cancelar").addEventListener("click", function () { $("dlg").close(); });
+  $("e-borrar").addEventListener("click", function () {
+    if (!$("e-borrar").classList.contains("seguro")) return borrarListo(true);
+    var o = editando; $("dlg").close();
+    cambiarDia(o.fecha, function (items) { return items.filter(function (x) { return x.id !== o.it.id; }); });
+  });
+
+  /* ---------- categorías, grupos y estados ---------- */
+  function campo(valor, etiqueta, alCambiar, max) {
+    var i = el("input"); i.type = "text"; i.value = valor; i.placeholder = etiqueta; i.maxLength = max || 40; i.setAttribute("aria-label", etiqueta);
+    i.addEventListener("change", function () { alCambiar(i.value.trim()); guardarCfg(); pintarChips(); });
+    return i;
+  }
+  function selColor(o) {
+    var i = el("input"); i.type = "color"; i.value = o.color; i.setAttribute("aria-label", "Color de " + o.nombre);
+    i.addEventListener("change", function () { o.color = i.value; guardarCfg(); });
+    return i;
+  }
+  function quitar(nombre, aviso, hacer) {
+    var b = el("button", "quitar", "✕"), reloj; b.type = "button"; b.setAttribute("aria-label", "Quitar " + nombre);
+    b.addEventListener("click", function () {
+      if (b.classList.contains("seguro")) { hacer(); guardarCfg(); pintarEditar(); pintarChips(); return; }
+      b.classList.add("seguro"); b.textContent = aviso; clearTimeout(reloj);
+      reloj = setTimeout(function () { b.classList.remove("seguro"); b.textContent = "✕"; }, 3500);
+    });
+    return b;
+  }
+  function pintarEditar() {
+    var bc = $("aj-cats"); bc.textContent = "";
+    cfg.cats.forEach(function (c) {
+      var row = el("div", "fila-aj"), cab = el("div", "cab-aj");
+      cab.appendChild(MarasmoArrastrar.asa("Arrastrar " + c.nombre));
+      cab.appendChild(selColor(c));
+      cab.appendChild(campo(c.nombre, "Nombre", function (v) { c.nombre = v || c.nombre; }));
+      if (cfg.cats.length > 1) {
+        var n = 0; Object.keys(dias).forEach(function (f) { dias[f].forEach(function (it) { if (it.cat === c.id) n++; }); });
+        cab.appendChild(quitar(c.nombre, n ? "¿Seguro? Tiene " + n : "¿Seguro?", function () { cfg.cats.splice(cfg.cats.indexOf(c), 1); }));
+      }
+      row.appendChild(cab);
+      row.appendChild(campo(c.alias, "Alias", function (v) { c.alias = v; }, 120));
+      var s = el("select"); s.setAttribute("aria-label", "Grupo de " + c.nombre);
+      opciones(s, cfg.grupos, c.grupo);
+      s.addEventListener("change", function () { c.grupo = s.value; guardarCfg(); });
+      row.appendChild(s);
+      var l = el("label"), cb = el("input"); cb.type = "checkbox"; cb.checked = c.puntua;
+      cb.addEventListener("change", function () { c.puntua = cb.checked; guardarCfg(); pintarPrevia(); });
+      l.appendChild(cb); l.appendChild(document.createTextNode("Puntúa")); row.appendChild(l);
+      bc.appendChild(row);
+    });
+    var bg = $("aj-grupos"); bg.textContent = "";
+    cfg.grupos.forEach(function (g) {
+      var row = el("div", "fila-aj");
+      row.appendChild(selColor(g));
+      row.appendChild(campo(g.nombre, "Nombre del grupo", function (v) { g.nombre = v || g.nombre; setTimeout(pintarEditar, 0); }));
+      if (cfg.grupos.length > 1) row.appendChild(quitar(g.nombre, "¿Seguro?", function () {
+        cfg.grupos.splice(cfg.grupos.indexOf(g), 1);
+        cfg.cats.forEach(function (c) { if (c.grupo === g.id) c.grupo = cfg.grupos[0].id; });
+        if (filtro === g.id) filtro = "";
+      }));
+      bg.appendChild(row);
+    });
+    var be = $("aj-estados"); be.textContent = "";
+    cfg.estados.forEach(function (s) {
+      var row = el("div", "fila-aj");
+      row.appendChild(campo(s.nombre, "Nombre del estado", function (v) { s.nombre = v || s.nombre; }));
+      row.appendChild(campo(s.alias, "Alias", function (v) { s.alias = v; }, 120));
+      row.appendChild(quitar(s.nombre, "¿Seguro?", function () { cfg.estados.splice(cfg.estados.indexOf(s), 1); }));
+      be.appendChild(row);
+    });
+  }
+  MarasmoArrastrar($("aj-cats"), { item: ".fila-aj", asa: ".asa", alMover: function (d, h) { MarasmoArrastrar.mueve(cfg.cats, d, h); guardarCfg(); pintarEditar(); pintarChips(); } });
+  $("add-cat").addEventListener("click", function () { cfg.cats.push({ id: uid(), nombre: "Nueva", alias: "", color: "#66748c", grupo: cfg.grupos[0].id, puntua: false }); guardarCfg(); pintarEditar(); pintarChips(); });
+  $("add-grupo").addEventListener("click", function () { cfg.grupos.push({ id: uid(), nombre: "Nuevo grupo", color: "#8a7ad6" }); guardarCfg(); pintarEditar(); });
+  $("add-estado").addEventListener("click", function () { cfg.estados.push({ id: uid(), nombre: "Nuevo estado", alias: "" }); guardarCfg(); pintarEditar(); });
+
+  /* ---------- pestañas ---------- */
+  var T = MarasmoTablas({
+    bloque: "bitacora", barra: $("tabs"), idNativa: function (b) { return b.dataset.id; },
+    boton: document.querySelector("header"), despuesDe: $("tabs"), nativo: ["#p-cuaderno", "#p-anio", "#p-editar"],
+    alCerrar: function () { pintarPestanas(); }, alCambiar: function () {}
+  });
+  function nombreVista(v) { return cfg.tabs.nombres[v[0]] || v[1]; }
+  function pintarPestanas() {
+    var box = $("tabs"); box.textContent = "";
+    var orden = cfg.tabs.orden;
+    VISTAS.slice().sort(function (a, b) { return orden.indexOf(a[0]) - orden.indexOf(b[0]); }).forEach(function (v) {
+      var b = el("button", "", nombreVista(v)); b.type = "button"; b.id = "tab-" + v[0]; b.dataset.id = v[0];
+      b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(vista === v[0]));
+      b.addEventListener("click", function () { if (vista !== v[0] || $("p-" + v[0]).offsetParent === null) abrir(v[0]); });
+      box.appendChild(b);
+    });
+    T.pintar();
+  }
+  MarasmoArrastrar($("tabs"), T.arrastrar({ item: 'button[role="tab"]', mantener: 350, horizontal: true, alMover: function () {
+    cfg.tabs.orden = Array.prototype.map.call($("tabs").querySelectorAll('button[role="tab"]:not([data-mt])'), function (b) { return b.dataset.id; });
+    guardarCfg(); pintarPestanas();
+  } }));
+  MarasmoRenombrar($("tabs"), T.renombrar({
+    item: 'button[role="tab"]',
+    id: function (b) { return b.dataset.id; },
+    nombre: function (b) { return b.textContent; },
+    activa: function () { return $("tab-" + vista); },
+    alCambiar: function (id, v) {
+      if (v) cfg.tabs.nombres[id] = v.slice(0, 30); else delete cfg.tabs.nombres[id];
+      guardarCfg(); pintarPestanas();
+    }
+  }));
+  function abrir(v) { T.cerrar(); vista = v; lsSet(LS_TAB, v); render(); }
+
+  function render() {
+    if (!VISTAS.some(function (v) { return v[0] === vista; })) vista = "cuaderno";
+    VISTAS.forEach(function (v) { $("p-" + v[0]).hidden = v[0] !== vista; });
+    pintarPestanas();
+    if (vista === "cuaderno") pintarCuaderno();
+    else if (vista === "anio") pintarAnio();
+    else if (!$("p-editar").contains(document.activeElement) || document.activeElement.tagName === "BUTTON") pintarEditar();
+  }
+
+  $("fecha").value = iso(hoy);
+  // Si la app se queda abierta de un día para otro, la fecha avanza sola.
+  var ultimoHoy = iso(hoy);
+  document.addEventListener("visibilitychange", function () {
+    var h = iso(new Date());
+    if (!document.hidden && h !== ultimoHoy) {
+      if ($("fecha").value === ultimoHoy) { $("fecha").value = h; var d = new Date(); mes = new Date(d.getFullYear(), d.getMonth(), 1); anio = d.getFullYear(); render(); }
+      ultimoHoy = h;
+    }
+  });
+  pintarChips(); render(); T.iniciar();
+
+  window.claude.use("db").then(function (s) {
+    if (!s) return;
+    db = s;
+    db.doc(CFG).onSnapshot(function (snap) {
+      if (!snap.exists) return;
+      cfg = limpiarCfg(snap.data()); pintarChips();
+      if (!document.activeElement || !document.activeElement.classList.contains("pestana-edit")) render();
+    });
+    db.collection(COL).onSnapshot(function (snap) {
+      dias = {};
+      snap.docs.forEach(function (d) { if (esFecha(d.id)) { var items = limpiarItems(d.data().items); if (items.length) dias[d.id] = items; } });
+      if (!document.activeElement || !document.activeElement.classList.contains("pestana-edit")) render();
+    });
+  });
+})();
+</script>
+</body>
+</html>
