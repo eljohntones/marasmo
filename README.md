@@ -5,6 +5,7 @@ Varias apps personales en una sola web que funciona en el móvil y en el ordenad
 | Bloque | Archivo | Qué es |
 |---|---|---|
 | Trabajo | `trabajo.html` | Curródromo (jornada, tareas rápidas, avisos del mes), Autónomo Paradise (encargos, entrega, factura, cobro), Agenda, Teleprompter (`teleprompter.html`, copia de eljohntones/teleprompter con los guiones sincronizados) y Textos (procesador sencillo con descarga en Word, PDF, Markdown, HTML y texto) |
+| Bitácora | `bitacora.html` | Diario breve: línea rápida («peli Arrebato 9»), cuaderno por meses con búsqueda, el año en un mosaico y categorías, grupos y estados editables. Un documento por día en `bitacora/dias/…` |
 | Familia | `familia.html` | El familiómetro: compra, citas médicas, agenda, menú semanal, teléfonos y notas |
 | Bebé | `bebe.html` | Diario del bebé: tareas, lactancia, peso y talla, pañales, sueño, salud |
 | Lecturas | `lecturas.html` | Lecturódromo: lista de lecturas (tipo, título y casillas que se gestionan desde la app), The Excel (con títulos de columna editables y un punto para señalar una línea) y notas |
