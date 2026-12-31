@@ -32,7 +32,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 input, select, textarea { font-size: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; min-width: 0; }
 input[type="color"] { width: 40px; height: 40px; padding: 3px; flex: none; }
-input[type="checkbox"] { width: 18px; height: 18px; padding: 0; accent-color: var(--accent); }
 button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; border-bottom: 2px solid var(--line); }
@@ -102,7 +101,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .fila-aj > input[type="text"] { flex: 1 1 130px; }
 .cab-aj { display: flex; align-items: center; gap: 8px; flex: 1 0 100%; min-width: 0; }
 .cab-aj > input[type="text"] { flex: 1; }
-.fila-aj label { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
 .asa { width: 30px; height: 36px; border: 0; background: none; color: var(--muted); display: inline-grid; place-items: center; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
 .quitar { min-width: 36px; height: 36px; border: 0; border-radius: 8px; background: none; color: var(--muted); padding: 0 8px; margin-left: auto; }
 .quitar.seguro, .borrar.seguro { background: var(--danger); color: var(--surface); }
@@ -137,7 +135,6 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
       <div class="previa">
         <input type="date" id="fecha" aria-label="Fecha de la anotación">
         <span id="previa" role="status"></span>
-        <button type="button" class="enlace" id="titulo-num" hidden></button>
       </div>
     </form>
     <div class="mes" id="mes">
@@ -189,7 +186,6 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
     <div class="dos">
       <label>Categoría<select id="e-cat"></select></label>
       <label>Fecha<input type="date" id="e-fecha" required></label>
-      <label>Valoración (0 a 10)<input type="number" id="e-v" min="0" max="10" step="0.5" inputmode="decimal"></label>
       <label>Estado<select id="e-st"></select></label>
     </div>
     <label>Nota<textarea id="e-n" rows="3" maxlength="2000"></textarea></label>
@@ -223,17 +219,17 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
   var lsSet = function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
 
   function porDefecto() {
-    var c = function (id, nombre, alias, col, grupo, puntua) { return { id: id, nombre: nombre, alias: alias, color: col, grupo: grupo, puntua: puntua }; };
+    var c = function (id, nombre, alias, col, grupo) { return { id: id, nombre: nombre, alias: alias, color: col, grupo: grupo }; };
     return {
       grupos: [
         { id: "cultura", nombre: "Cultura", color: "#4f7fe0" }, { id: "trabajo", nombre: "Trabajo", color: "#e0a020" },
         { id: "salud", nombre: "Salud", color: "#e0608a" }, { id: "vida", nombre: "Vida", color: "#2f9e6a" }
       ],
       cats: [
-        c("libro", "Libro", "", "#b06a10", "cultura", true), c("peli", "Peli", "película", "#2f6fc4", "cultura", true),
-        c("musica", "Música", "disco", "#8a45ad", "cultura", true), c("juego", "Juego", "videojuego", "#23834a", "cultura", true),
-        c("comic", "Cómic", "tebeo", "#c4392f", "cultura", true), c("hito", "Hito", "", "#a07800", "trabajo", false),
-        c("medico", "Médico", "", "#0f8290", "salud", false), c("nota", "Nota", "", "#66748c", "vida", false)
+        c("libro", "Libro", "", "#b06a10", "cultura"), c("peli", "Peli", "película", "#2f6fc4", "cultura"),
+        c("musica", "Música", "disco", "#8a45ad", "cultura"), c("juego", "Juego", "videojuego", "#23834a", "cultura"),
+        c("comic", "Cómic", "tebeo", "#c4392f", "cultura"), c("hito", "Hito", "", "#a07800", "trabajo"),
+        c("medico", "Médico", "", "#0f8290", "salud"), c("nota", "Nota", "", "#66748c", "vida")
       ],
       estados: [
         { id: "empezado", nombre: "Empezado", alias: "empiezo" }, { id: "terminado", nombre: "Terminado", alias: "termino" },
@@ -246,7 +242,7 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
     var base = porDefecto(); d = d || {};
     var lista = function (v, def, fn) { return Array.isArray(v) ? v.filter(Boolean).map(fn) : def; };
     var grupos = lista(d.grupos, base.grupos, function (g) { return { id: str(g.id) || uid(), nombre: str(g.nombre, 40), color: color(g.color) }; });
-    var cats = lista(d.cats, base.cats, function (c) { return { id: str(c.id) || uid(), nombre: str(c.nombre, 40), alias: str(c.alias, 120), color: color(c.color), grupo: str(c.grupo), puntua: !!c.puntua }; });
+    var cats = lista(d.cats, base.cats, function (c) { return { id: str(c.id) || uid(), nombre: str(c.nombre, 40), alias: str(c.alias, 120), color: color(c.color), grupo: str(c.grupo) }; });
     var estados = lista(d.estados, base.estados, function (e) { return { id: str(e.id) || uid(), nombre: str(e.nombre, 40), alias: str(e.alias, 120) }; });
     var t = d.tabs || {};
     return { grupos: grupos.length ? grupos : base.grupos, cats: cats.length ? cats : base.cats, estados: estados,
@@ -262,9 +258,9 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
   var cfg = porDefecto(), dias = {}, db = null;
   var hoy = new Date();
   var vista = lsGet(LS_TAB) || "cuaderno", mes = new Date(hoy.getFullYear(), hoy.getMonth(), 1), anio = hoy.getFullYear();
-  var filtro = "", chip = "nota", numEnTitulo = false, diaSel = "", editando = null;
+  var filtro = "", chip = "nota", diaSel = "", editando = null;
 
-  var cat = function (id) { return cfg.cats.filter(function (c) { return c.id === id; })[0] || { id: "", nombre: "Sin categoría", color: "#66748c", grupo: "", puntua: false, alias: "" }; };
+  var cat = function (id) { return cfg.cats.filter(function (c) { return c.id === id; })[0] || { id: "", nombre: "Sin categoría", color: "#66748c", grupo: "", alias: "" }; };
   var grupo = function (id) { return cfg.grupos.filter(function (g) { return g.id === id; })[0]; };
   var estado = function (id) { return cfg.estados.filter(function (e) { return e.id === id; })[0]; };
   var claves = function (o) { return [o.nombre].concat(String(o.alias || "").split(",")).map(function (s) { return norm(s.trim()); }).filter(Boolean); };
@@ -288,7 +284,7 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
 
   /* ---------- línea rápida ---------- */
   function leer(texto) {
-    var t = texto.trim(), dias0 = 0, m, r = { cat: chip, t: "", n: "", v: null, st: "", dias: 0, numero: false };
+    var t = texto.trim(), dias0 = 0, m, r = { cat: chip, t: "", n: "", st: "", dias: 0 };
     m = /^(anteayer|ayer)\s+/i.exec(t); if (m) { dias0 = /^ante/i.test(m[1]) ? 2 : 1; t = t.slice(m[0].length); }
     r.dias = dias0;
     var mejor = 0;
@@ -308,16 +304,6 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
       if (r.st) t = t.slice(0, m.index);
     }
     t = t.trim();
-    // Valoración: «8/10» o «*8» siempre; un número suelto al final, solo si la categoría puntúa.
-    m = /\s(?:\*(\d{1,2}(?:[.,]5)?)|(\d{1,2}(?:[.,]5)?)\/10)$/.exec(t);
-    if (m && +(m[1] || m[2]).replace(",", ".") <= 10) { r.v = +(m[1] || m[2]).replace(",", "."); t = t.slice(0, m.index); }
-    else if (cat(r.cat).puntua) {
-      m = /\s(\d{1,2}(?:[.,]5)?)$/.exec(t);
-      if (m && +m[1].replace(",", ".") <= 10 && !/(^|\s)(tomo|t\.|vol\.?|volumen|parte|cap\.?|capítulo|temporada|número|nº)$/i.test(t.slice(0, m.index))) {
-        r.numero = true;
-        if (!numEnTitulo) { r.v = +m[1].replace(",", "."); t = t.slice(0, m.index); }
-      }
-    }
     r.t = t.trim();
     return r;
   }
@@ -330,11 +316,8 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
     Array.prototype.forEach.call($("chips").children, function (b) { if (b.dataset.id) b.setAttribute("aria-pressed", String(b.dataset.id === r.cat)); });
     var p = [c.nombre];
     if (r.dias) p.push(r.dias === 1 ? "ayer" : "anteayer");
-    if (r.v !== null) p.push("nota " + String(r.v).replace(".", ","));
     if (r.st) p.push(estado(r.st).nombre);
     $("previa").textContent = v.trim() ? "→ " + p.join(" · ") : "";
-    var b = $("titulo-num"); b.hidden = !r.numero;
-    b.textContent = numEnTitulo ? "Usar el número como nota" : "El número es parte del título";
   }
   function pintarChips() {
     var box = $("chips"); box.textContent = "";
@@ -356,19 +339,18 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
     var ed = el("button", "chip editar-cats", "✎ Categorías"); ed.type = "button";
     ed.addEventListener("click", function () { abrir("editar"); });
     box.appendChild(ed);
-    $("linea").placeholder = cfg.cats[1] ? cfg.cats[1].nombre.toLowerCase() + " La ley del deseo 8" : "Escribe aquí";
+    $("linea").placeholder = cfg.cats[1] ? cfg.cats[1].nombre.toLowerCase() + " La ley del deseo" : "Escribe aquí";
     pintarPrevia();
   }
-  $("linea").addEventListener("input", function () { if (!this.value) numEnTitulo = false; pintarPrevia(); });
-  $("titulo-num").addEventListener("click", function () { numEnTitulo = !numEnTitulo; pintarPrevia(); });
+  $("linea").addEventListener("input", pintarPrevia);
   $("rapida").addEventListener("submit", function (e) {
     e.preventDefault();
     var r = leer($("linea").value);
     if (!r.t) { $("previa").textContent = "Falta el título."; $("linea").focus(); return; }
     var fecha = fechaDe(r), d = deIso(fecha);
     mes = new Date(d.getFullYear(), d.getMonth(), 1); anio = d.getFullYear(); filtro = ""; $("buscar").value = "";
-    $("linea").value = ""; numEnTitulo = false; pintarPrevia();
-    cambiarDia(fecha, function (items) { items.push({ id: uid(), cat: r.cat, t: r.t, n: r.n, v: r.v, st: r.st, h: Date.now() }); return items; });
+    $("linea").value = ""; pintarPrevia();
+    cambiarDia(fecha, function (items) { items.push({ id: uid(), cat: r.cat, t: r.t, n: r.n, v: null, st: r.st, h: Date.now() }); return items; });
   });
 
   /* ---------- cuaderno ---------- */
@@ -377,7 +359,7 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
     var b = el("button", "entrada"); b.type = "button";
     var tipo = el("span", "tipo"), punto = el("i"); punto.style.background = c.color;
     tipo.appendChild(punto);
-    tipo.appendChild(document.createTextNode([c.nombre, e && e.nombre, it.v !== null ? String(it.v).replace(".", ",") + "/10" : ""].filter(Boolean).join(" · ")));
+    tipo.appendChild(document.createTextNode([c.nombre, e && e.nombre].filter(Boolean).join(" · ")));
     b.appendChild(tipo); b.appendChild(el("span", "titulo", it.t));
     if (it.n) b.appendChild(el("span", "nota", it.n));
     b.addEventListener("click", function () { editar(fecha, it); });
@@ -481,15 +463,14 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
     var cats = cfg.cats.slice(); if (!cat(it.cat).id) cats.push({ id: it.cat, nombre: "Sin categoría" });
     opciones($("e-cat"), cats, it.cat);
     opciones($("e-st"), [{ id: "", nombre: "Ninguno" }].concat(cfg.estados), estado(it.st) ? it.st : "");
-    $("e-t").value = it.t; $("e-fecha").value = fecha; $("e-v").value = it.v === null ? "" : it.v; $("e-n").value = it.n;
+    $("e-t").value = it.t; $("e-fecha").value = fecha; $("e-n").value = it.n;
     borrarListo(false); $("dlg").showModal();
   }
   $("form").addEventListener("submit", function (e) {
     e.preventDefault();
     var o = editando, t = $("e-t").value.trim(), fecha = $("e-fecha").value;
     if (!o || !t || !esFecha(fecha)) return;
-    var v = $("e-v").value === "" ? null : Math.min(10, Math.max(0, +$("e-v").value));
-    var nuevo = { id: o.it.id, cat: $("e-cat").value, t: t, n: $("e-n").value.trim(), v: v, st: $("e-st").value, h: o.it.h };
+    var nuevo = { id: o.it.id, cat: $("e-cat").value, t: t, n: $("e-n").value.trim(), v: o.it.v, st: $("e-st").value, h: o.it.h };
     $("dlg").close();
     // Si cambia la fecha, el cuaderno salta al mes nuevo para que se vea dónde ha quedado.
     if (fecha !== o.fecha) { var d = deIso(fecha); mes = new Date(d.getFullYear(), d.getMonth(), 1); anio = d.getFullYear(); }
@@ -545,9 +526,6 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
       opciones(s, cfg.grupos, c.grupo);
       s.addEventListener("change", function () { c.grupo = s.value; guardarCfg(); });
       row.appendChild(s);
-      var l = el("label"), cb = el("input"); cb.type = "checkbox"; cb.checked = c.puntua;
-      cb.addEventListener("change", function () { c.puntua = cb.checked; guardarCfg(); pintarPrevia(); });
-      l.appendChild(cb); l.appendChild(document.createTextNode("Puntúa")); row.appendChild(l);
       bc.appendChild(row);
     });
     var bg = $("aj-grupos"); bg.textContent = "";
@@ -572,7 +550,7 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
     });
   }
   MarasmoArrastrar($("aj-cats"), { item: ".fila-aj", asa: ".asa", alMover: function (d, h) { MarasmoArrastrar.mueve(cfg.cats, d, h); guardarCfg(); pintarEditar(); pintarChips(); } });
-  $("add-cat").addEventListener("click", function () { cfg.cats.push({ id: uid(), nombre: "Nueva", alias: "", color: "#66748c", grupo: cfg.grupos[0].id, puntua: false }); guardarCfg(); pintarEditar(); pintarChips(); });
+  $("add-cat").addEventListener("click", function () { cfg.cats.push({ id: uid(), nombre: "Nueva", alias: "", color: "#66748c", grupo: cfg.grupos[0].id }); guardarCfg(); pintarEditar(); pintarChips(); });
   $("add-grupo").addEventListener("click", function () { cfg.grupos.push({ id: uid(), nombre: "Nuevo grupo", color: "#8a7ad6" }); guardarCfg(); pintarEditar(); });
   $("add-estado").addEventListener("click", function () { cfg.estados.push({ id: uid(), nombre: "Nuevo estado", alias: "" }); guardarCfg(); pintarEditar(); });
 
