@@ -1,7 +1,7 @@
 /* Marasmo · shell: barra de bloques, ajustes, copia de seguridad y estado de sincronización. */
 (function () {
   'use strict';
-  var VERSION = '1.10.2';
+  var VERSION = '1.11.0';
   var MODS = [
     { id: 'trabajo', label: 'Trabajo', src: 'trabajo.html', icon: 'M3 8h18v11H3z M8 8V5h8v3 M3 13h18' },
     { id: 'bitacora', label: 'Bitácora', src: 'bitacora.html', icon: 'M6 3h13v18H6z M9 3v18 M12 8h4 M12 12h4' },
@@ -151,6 +151,10 @@
       '<p>Descarga todos tus datos en un archivo, o restáuralos desde uno. Importar sobrescribe lo que coincida y no borra nada más.</p>' +
       '<div class="btns"><button class="btn primary" data-act="export" type="button">Descargar copia</button>' +
       '<button class="btn" data-act="import" type="button">Importar copia</button></div></section>' +
+      '<section><h3>Apuntes de Claude</h3>' +
+      '<p>Pídele a Claude que apunte algo en Marasmo y te dará un enlace. Si al tocarlo se abre en otro navegador, pega aquí el enlace: verás lo que trae antes de añadirlo.</p>' +
+      '<label for="apunte">Enlace o texto del apunte</label><textarea id="apunte" class="corto" spellcheck="false"></textarea>' +
+      '<div class="btns"><button class="btn" data-act="apunte" type="button">Ver apunte</button></div></section>' +
       syncSection() +
       '<div class="msg ' + flash.cls + '" id="flash" role="status">' + esc(flash.text) + '</div>' +
       '<div class="ver">Marasmo utilitario · versión ' + VERSION + '</div></div>';
@@ -184,6 +188,12 @@
       return say('Copia descargada (' + n + ' documentos).', 'good');
     }
     if (act === 'import') return $('#file').click();
+    if (act === 'apunte') {
+      var txt = $('#apunte').value;
+      if (!txt.trim()) return say('Pega primero el enlace.', 'err');
+      try { window.MarasmoApuntes.leer(txt); } catch (err) { return say(err.message, 'err'); }
+      dlg.close(); return verApunte(txt, true);
+    }
     if (act === 'savecfg') {
       try { S.saveConfig($('#cfg').value); } catch (err) { return say(err.message, 'err'); }
       say(''); S.start(); renderDlg(); return;
@@ -221,16 +231,25 @@
     r.readAsText(f);
   });
 
-  S.onchange = function () { dot(); if (dlg.open) { var keep = { em: ($('#em') || {}).value, pw: ($('#pw') || {}).value, cfg: ($('#cfg') || {}).value }; renderDlg(); if ($('#em') && keep.em) $('#em').value = keep.em; if ($('#pw') && keep.pw) $('#pw').value = keep.pw; if ($('#cfg') && keep.cfg) $('#cfg').value = keep.cfg; } };
+  S.onchange = function () { dot(); if (dlg.open) { var keep = { em: ($('#em') || {}).value, pw: ($('#pw') || {}).value, cfg: ($('#cfg') || {}).value, ap: ($('#apunte') || {}).value }; renderDlg(); if ($('#em') && keep.em) $('#em').value = keep.em; if ($('#pw') && keep.pw) $('#pw').value = keep.pw; if ($('#cfg') && keep.cfg) $('#cfg').value = keep.cfg; if (keep.ap) $('#apunte').value = keep.ap; } };
+
+  /* ---------- apuntes de Claude: #apunte=… ---------- */
+  function verApunte(texto, enMarcha) { window.MarasmoApuntes.abrir(texto, { enMarcha: enMarcha, alAnadir: show }); }
+  var esApunte = function (h) { return h.indexOf('#apunte=') === 0; };
 
   /* ---------- arranque ---------- */
   build();
   iniciarPrefs();
   var h = (location.hash || '').slice(1);
-  show(MODS.some(function (m) { return m.id === h; }) ? h : lsGet(LS_MOD));
-  window.addEventListener('hashchange', function () { var x = location.hash.slice(1); if (x !== current && MODS.some(function (m) { return m.id === x; })) show(x); });
+  var traido = esApunte(location.hash) ? location.hash : '';
+  show(MODS.some(function (m) { return m.id === h; }) ? h : lsGet(LS_MOD)); // quita también el apunte de la dirección
+  window.addEventListener('hashchange', function () {
+    if (esApunte(location.hash)) { var t = location.hash; show(current); return verApunte(t, true); }
+    var x = location.hash.slice(1); if (x !== current && MODS.some(function (m) { return m.id === x; })) show(x);
+  });
   dot();
   S.start();
+  if (traido) verApunte(traido, false);
 
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     navigator.serviceWorker.register('sw.js').catch(function () {});
