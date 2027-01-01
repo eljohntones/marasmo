@@ -1,7 +1,7 @@
 /* Marasmo · shell: barra de bloques, ajustes, copia de seguridad y estado de sincronización. */
 (function () {
   'use strict';
-  var VERSION = '1.11.0';
+  var VERSION = '1.11.1';
   var MODS = [
     { id: 'trabajo', label: 'Trabajo', src: 'trabajo.html', icon: 'M3 8h18v11H3z M8 8V5h8v3 M3 13h18' },
     { id: 'bitacora', label: 'Bitácora', src: 'bitacora.html', icon: 'M6 3h13v18H6z M9 3v18 M12 8h4 M12 12h4' },
