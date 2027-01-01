@@ -7,7 +7,8 @@
   var VER = '10.12.2';
   var BASE = 'https://www.gstatic.com/firebasejs/' + VER + '/';
   var CFG_KEY = 'marasmo:fbconfig';
-  var S = window.MarasmoSync = { state: 'off', msg: '', email: '', onchange: null };
+  // alDia: ya se ha recibido del servidor lo último de los otros dispositivos.
+  var S = window.MarasmoSync = { state: 'off', msg: '', email: '', onchange: null, alDia: false };
 
   var fb = null, uid = null, unsub = null, started = false;
   var queue = {}, timer = null, first = true, remoteTs = {}, ultimaSubida = 0, ultimaBajada = 0;
@@ -75,7 +76,7 @@
 
   function stop() {
     if (unsub) { try { unsub(); } catch (e) {} unsub = null; }
-    uid = null; queue = {}; clearTimeout(timer); first = true; remoteTs = {};
+    uid = null; queue = {}; clearTimeout(timer); first = true; remoteTs = {}; S.alDia = false;
   }
 
   function apply(r) {
@@ -100,6 +101,7 @@
         if (l && (!(p in remoteTs) || l.ts > remoteTs[p])) enqueue(p);
       });
     }
+    if (!snap.metadata || !snap.metadata.fromCache) S.alDia = true;
     if (!Object.keys(queue).length) set('ok', 'Sincronizado');
   }
 

@@ -28,6 +28,30 @@ GitHub Pages gratis exige repositorio público. **Nada personal puede entrar en 
 - **Sincronización opcional.** ⚙ → pega la configuración de tu proyecto de Firebase y entra con correo y contraseña. Los datos van a `users/<tu uid>/docs/…` y las reglas (`firestore.rules`) impiden que nadie más los lea. La configuración se guarda solo en tu navegador, nunca en el repo.
 - **Nombres de la familia.** En Familia → Notas → «Quién sale en citas y agenda». Se guardan con tus datos, no en el código.
 
+## Apuntes de Claude
+
+Claude no puede entrar en los datos, pero puede preparar un enlace que los añade: `https://eljohntones.github.io/marasmo/#apunte=<base64url de un JSON>`. Al abrirlo, Marasmo enseña lo que trae y solo lo guarda al pulsar «Añadir» (`js/apuntes.js`). Nunca cambia ni borra lo que ya hay, y abrir dos veces el mismo enlace no duplica nada. También se puede pegar en ⚙ → «Apuntes de Claude». Lo que va detrás de `#` no se envía al servidor, pero quien tenga el enlace puede leerlo: no se guarda en el repositorio ni se comparte.
+
+```json
+{ "v": 1, "id": "identificador-nuevo", "cosas": [
+  { "en": "bitacora", "dia": "2030-01-31", "categoria": "Peli", "texto": "Título", "estado": "Terminado", "nota": "" },
+  { "en": "agenda", "texto": "Qué", "dia": "2030-01-31", "hora": "10:30", "nota": "Dónde", "quien": "" },
+  { "en": "tarea", "jornada": "Completa", "texto": "Tarea", "hora": "09:00", "tiempo": "1 h", "enlace": "" },
+  { "en": "rapida", "texto": "Tarea rápida" },
+  { "en": "lista", "lista": "Nombre de la lista", "texto": "Elemento", "enlace": "" }
+] }
+```
+
+- `id`: distinto en cada enlace (4 a 40 letras, números o guiones). Máximo 60 cosas.
+- Solo son obligatorios `en` y `texto` (más `jornada` en `tarea` y `lista` en `lista`). Sin `dia`, la Bitácora usa el día en que se abre el enlace: mejor ponerlo siempre.
+- `jornada`: Completa, Media o Casa, o el nombre que tenga ahora la pestaña. Si la lista no existe, se crea.
+
+Para sacar el enlace, con el JSON en `a.json`:
+
+```bash
+python3 -c "import base64,json;print('https://eljohntones.github.io/marasmo/#apunte='+base64.urlsafe_b64encode(json.dumps(json.load(open('a.json')),ensure_ascii=False,separators=(',',':')).encode()).decode().rstrip('='))"
+```
+
 ## Configurar Firebase (una vez, gratis)
 
 1. <https://console.firebase.google.com> → **Crear proyecto** (sin Google Analytics).

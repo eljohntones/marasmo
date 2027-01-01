@@ -117,6 +117,19 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
 .msg.err { color: var(--warn); }
 .msg.good { color: var(--ok); }
 .ver { color: var(--muted); font-size: 12px; text-align: center; }
+.dlg textarea.corto { min-height: 64px; }
+.apuntes { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.apuntes li { border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+.dlg .apuntes label { display: flex; gap: 12px; align-items: flex-start; margin: 0; padding: 11px 12px; font: inherit; color: var(--ink); text-transform: none; letter-spacing: 0; cursor: pointer; }
+.dlg .apuntes input { display: block; width: 20px; height: 20px; margin: 1px 0 0; padding: 0; flex: none; accent-color: var(--accent); }
+.apuntes span { min-width: 0; overflow-wrap: anywhere; }
+.apuntes b { display: block; font-weight: 600; }
+.apuntes small { display: block; font-size: 13px; color: var(--muted); }
+.apuntes small.ojo { color: var(--ink); font-style: italic; }
+.apuntes small.mal { color: var(--warn); }
+.apuntes li.no b { color: var(--muted); }
+.btn:disabled { opacity: .5; cursor: default; }
+.btn[hidden] { display: none; }
 details summary { cursor: pointer; font-weight: 600; font-size: 14px; }
 .diag { font-size: 13px; color: var(--muted); line-height: 1.5; margin: 6px 0; }
 .diag b { color: var(--ink); }
@@ -141,6 +154,7 @@ details summary { cursor: pointer; font-weight: 600; font-size: 14px; }
 <script src="js/shim.js"></script>
 <script src="js/sync.js"></script>
 <script src="js/arrastrar.js"></script>
+<script src="js/apuntes.js"></script>
 <script src="js/shell.js"></script>
 </body>
 </html>
